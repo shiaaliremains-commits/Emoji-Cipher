@@ -1,0 +1,24 @@
+{
+  "name": "emoji-cipher",
+  "version": "2.1.0",
+  "description": "Offline Emoji Cipher using Unicode Variation Selectors with Windows 7 Aero Glass mobile UI",
+  "private": true,
+  "scripts": {
+    "check": "node -c scripts/patch-android.js && node -c www/sw.js && node -c www/js/i18n.js && node -c www/js/emojis.js && node -c www/js/codec.js && node -c www/js/bridge.js && node -c www/js/app.js && node -c tests/codec.test.js",
+    "test:codec": "node tests/codec.test.js",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/clipboard": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

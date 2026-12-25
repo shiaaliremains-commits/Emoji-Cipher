@@ -1,0 +1,91 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Verify JS syntax and codec tests
+        run: |
+          npm run check
+          npm run test:codec
+
+      - name: Ensure Android platform exists
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Generate uncropped icons from resources/icon.png if present
+        run: |
+          if [ -f "resources/icon.png" ]; then
+            IM_CMD="$(command -v magick || command -v convert || true)"
+            if [ -z "$IM_CMD" ]; then
+              sudo apt-get update
+              sudo apt-get install -y imagemagick
+              IM_CMD="$(command -v magick || command -v convert)"
+            fi
+            RES_DIR="android/app/src/main/res"
+            for SPEC in "mdpi:48:108:74" "hdpi:72:162:110" "xhdpi:96:216:146" "xxhdpi:144:324:220" "xxxhdpi:192:432:292"; do
+              DENSITY="$(echo "$SPEC" | cut -d: -f1)"
+              ICON_SZ="$(echo "$SPEC" | cut -d: -f2)"
+              FG_SZ="$(echo "$SPEC" | cut -d: -f3)"
+              INNER_SZ="$(echo "$SPEC" | cut -d: -f4)"
+              mkdir -p "${RES_DIR}/mipmap-${DENSITY}"
+              "$IM_CMD" resources/icon.png -auto-orient -resize "${ICON_SZ}x${ICON_SZ}" -background none -gravity center -extent "${ICON_SZ}x${ICON_SZ}" "${RES_DIR}/mipmap-${DENSITY}/ic_launcher.png"
+              "$IM_CMD" resources/icon.png -auto-orient -resize "${ICON_SZ}x${ICON_SZ}" -background none -gravity center -extent "${ICON_SZ}x${ICON_SZ}" "${RES_DIR}/mipmap-${DENSITY}/ic_launcher_round.png"
+              "$IM_CMD" resources/icon.png -auto-orient -resize "${INNER_SZ}x${INNER_SZ}" -background none -gravity center -extent "${FG_SZ}x${FG_SZ}" "${RES_DIR}/mipmap-${DENSITY}/ic_launcher_foreground.png"
+            done
+          fi
+
+      - name: Patch Android XML resources
+        run: node scripts/patch-android.js
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare APK output
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Emoji-Cipher.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Emoji-Cipher-apk
+          path: Emoji-Cipher.apk
+          retention-days: 30
+
+      - name: Publish latest GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest Emoji-Cipher.apk --clobber
+          else
+            gh release create latest Emoji-Cipher.apk --title "Emoji-Cipher Latest APK" --notes "Automatic Android build"
+          fi

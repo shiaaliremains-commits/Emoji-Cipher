@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="orbBase" cx="50%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#a8e8ff"/>
+      <stop offset="32%" stop-color="#2fa4ef"/>
+      <stop offset="68%" stop-color="#0a58a8"/>
+      <stop offset="100%" stop-color="#05244d"/>
+    </radialGradient>
+    <linearGradient id="topGloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#d4f2ff" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lockBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff4b5"/>
+      <stop offset="48%" stop-color="#f2be35"/>
+      <stop offset="100%" stop-color="#bd7d08"/>
+    </linearGradient>
+    <linearGradient id="shackle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#c9d9eb"/>
+      <stop offset="100%" stop-color="#6b84a1"/>
+    </linearGradient>
+    <radialGradient id="bottomBloom" cx="50%" cy="90%" r="50%">
+      <stop offset="0%" stop-color="#53dbff" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#53dbff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#orbBase)" stroke="#08305f" stroke-width="3"/>
+  <rect x="8.5" y="8.5" width="111" height="111" rx="25.5" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="2"/>
+  <ellipse cx="64" cy="108" rx="44" ry="18" fill="url(#bottomBloom)"/>
+  <path d="M18 32 C18 19, 32 13, 64 13 C96 13, 110 19, 110 32 L110 54 C91 66, 37 66, 18 54 Z" fill="url(#topGloss)"/>
+  <path d="M46 56 V43 C46 33 54 26 64 26 C74 26 82 33 82 43 V56" fill="none" stroke="#082447" stroke-width="11" stroke-linecap="round"/>
+  <path d="M46 56 V43 C46 33 54 26 64 26 C74 26 82 33 82 43 V56" fill="none" stroke="url(#shackle)" stroke-width="6.5" stroke-linecap="round"/>
+  <rect x="34" y="54" width="60" height="44" rx="10" fill="url(#lockBody)" stroke="#704804" stroke-width="2.5"/>
+  <rect x="36.5" y="56.5" width="55" height="18" rx="7.5" fill="rgba(255,255,255,0.38)"/>
+  <circle cx="52" cy="72" r="4" fill="#4f3202"/>
+  <circle cx="76" cy="72" r="4" fill="#4f3202"/>
+  <path d="M51 82 C56 89, 72 89, 77 82" fill="none" stroke="#4f3202" stroke-width="4" stroke-linecap="round"/>
+</svg>
