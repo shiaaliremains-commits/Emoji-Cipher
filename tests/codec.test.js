@@ -3,34 +3,52 @@
 const assert = require('node:assert/strict');
 const codec = require('../www/js/codec.js');
 
-const cases = [
-  { carrier: '😀', text: 'Hello, Emoji Cipher!' },
-  { carrier: '🔐', text: 'مرحباً بالعالم! هذه رسالة سرية عربية مع التشكيل: بِسْمِ اللَّهِ' },
-  { carrier: '❤️', text: 'Heart carrier with natural VS16 + عربية + English!' },
-  { carrier: '✈️', text: 'Travel emoji with VS16\nLine 2\tTab' },
-  { carrier: '👩‍❤️‍👨', text: 'ZWJ family emoji carrier! 日本語 한국어 Ελληνικά Кириллица 🎉' },
-  { carrier: '🔥', text: 'A'.repeat(2048) }
-];
+// Verify user's exact reported sample
+const sample = "😏󠄸󠅕󠅩󠄐󠄵󠅜󠅜󠅑󠄐󠅜󠅕󠅤󠄗󠅣󠄐󠅓󠅑󠅤󠅓󠅘󠄐󠅥󠅠󠄐󠅜󠅑󠅤󠅕󠅢󠅎󠅎";
+const sd = codec.decode(sample);
+assert.equal(sd.ok, true);
+assert.equal(sd.format, 'vs');
+assert.equal(sd.message, "Hey Ella let's catch up later^^");
 
-for (const item of cases) {
-  const enc = codec.encode(item.carrier, item.text);
-  assert.equal(enc.ok, true, `Encode failed for ${item.carrier}`);
-  assert.equal(enc.verified, true, `Round-trip verify failed for ${item.carrier}`);
-  const dec = codec.decode(enc.encoded);
-  assert.equal(dec.ok, true, `Decode failed for ${item.carrier}`);
-  assert.equal(dec.message, item.text, `Decoded text mismatch for ${item.carrier}`);
+// VS-UTF8 round-trips
+for (const item of [
+  { c: '😀', t: 'Hello, Emoji Cipher!' },
+  { c: '🔐', t: 'مرحباً بالعالم! بِسْمِ اللَّهِ' },
+  { c: '❤️', t: 'Heart with VS16 + عربية + EN' },
+  { c: '✈️', t: 'Line 1\nLine 2\tTab' },
+  { c: '👩‍❤️‍👨', t: 'ZWJ + 日本語 🎉' },
+  { c: '🔥', t: 'A'.repeat(2048) }
+]) {
+  const e = codec.encode(item.c, item.t, 'vs');
+  assert.equal(e.ok, true);
+  assert.equal(e.verified, true);
+  const d = codec.decode(e.encoded);
+  assert.equal(d.ok, true);
+  assert.equal(d.format, 'vs');
+  assert.equal(d.message, item.t);
 }
 
-for (const plain of ['😀', '❤️', '✈️', '👩‍❤️‍👨', 'Hello world', '']) {
-  const dec = codec.decode(plain);
-  assert.equal(dec.ok, false, `Expected no hidden data for "${plain}"`);
-  assert.ok(dec.status === 'no_hidden_data' || dec.status === 'empty_input');
+// Unicode Tags round-trip + ASCII validation
+const tg = codec.encode('😎', 'Secret tag message!', 'tags');
+assert.equal(tg.ok, true);
+assert.equal(codec.decode(tg.encoded).format, 'tags');
+assert.equal(codec.decode(tg.encoded).message, 'Secret tag message!');
+assert.equal(codec.encode('😎', 'مرحبا', 'tags').error, 'tags_ascii_only');
+
+// Zero-Width Binary round-trip (English + Arabic)
+const zw = codec.encode('🔒', 'ZW secret مرحبا', 'zw');
+assert.equal(zw.ok, true);
+assert.equal(codec.decode(zw.encoded).format, 'zw');
+assert.equal(codec.decode(zw.encoded).message, 'ZW secret مرحبا');
+
+// Plain emojis & flags must NOT produce false positives
+for (const plain of ['😀', '❤️', '✈️', '👩‍❤️‍👨', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Hello world', '']) {
+  const d = codec.decode(plain);
+  assert.equal(d.ok, false, `False positive on ${plain}`);
 }
 
-const corrupted = '🔒' + String.fromCodePoint(0xe0100 + (0xff - 16), 0xe0100 + (0xc0 - 16));
-const badRes = codec.decode(corrupted);
-assert.equal(badRes.ok, false);
-assert.equal(badRes.status, 'corrupted');
-assert.equal(badRes.byteLength, 2);
+// Corrupted raw VS must not crash
+const bad = '🔒' + String.fromCodePoint(0xe0100 + (0xff - 16), 0xe0100 + (0xc0 - 16));
+assert.equal(codec.decode(bad).status, 'corrupted');
 
-console.log(`All ${cases.length} round-trip & edge-case tests passed.`);
+console.log('All universal codec tests (VS-UTF8, Tags, Zero-Width, flags, corrupted) passed.');

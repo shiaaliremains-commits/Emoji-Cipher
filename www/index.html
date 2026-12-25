@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#0c4789">
+  <meta name="theme-color" content="#0b4686">
   <title>Emoji Cipher</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/jpeg" href="./icons/emoji-cipher-icon.jpg">
@@ -20,7 +20,6 @@
           <div class="brand">
             <img class="brand-icon" src="./icons/emoji-cipher-icon.jpg" alt="Emoji Cipher">
             <span class="brand-name">Emoji Cipher</span>
-            <span class="status-dot">Offline</span>
           </div>
           <div class="win-ctrls">
             <button type="button" id="btn-theme" class="win-ctrl" aria-label="Toggle theme" title="Theme">
@@ -32,166 +31,177 @@
           </div>
         </header>
 
-        <div class="client" id="client">
+        <div class="inner-shell">
+          <div class="cmdbar">
+            <span id="cmd-title" class="cmdbar-title">Encode · VS-UTF8</span>
+            <span class="status-dot">Offline</span>
+          </div>
 
-          <!-- ENCODE -->
-          <section id="view-encode" class="panel active" role="tabpanel">
-            <div class="grid-2">
-              <div class="col">
+          <div class="client" id="client">
+            <!-- ENCODE -->
+            <section id="view-encode" class="panel active" role="tabpanel">
+              <div class="grid-2">
+                <div class="col">
+                  <div class="card">
+                    <div class="card-head">
+                      <h2 class="card-title">
+                        <svg id="enc-lock" class="lock-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path class="shackle-enc" d="M7 11V7a5 5 0 0 1 10 0v4"/><rect x="4" y="11" width="16" height="10" rx="2.5"/></svg>
+                        Secret Message
+                      </h2>
+                      <span class="meta-txt" id="enc-counter">0 chars · 0 bytes</span>
+                    </div>
+                    <textarea id="enc-secret" class="textarea" dir="auto" placeholder="Type any text in English, Arabic, or Unicode..."></textarea>
+                    <div class="seg" id="fmt-seg" aria-label="Encoding format">
+                      <button type="button" class="seg-btn active" data-fmt="vs">VS-UTF8</button>
+                      <button type="button" class="seg-btn" data-fmt="tags">Tags (ASCII)</button>
+                      <button type="button" class="seg-btn" data-fmt="zw">Zero-Width</button>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-head">
+                      <h2 class="card-title">Carrier Emoji</h2>
+                      <button type="button" id="btn-browse" class="btn btn-sm">Browse</button>
+                    </div>
+                    <div class="carrier-row">
+                      <div id="carrier-cur" class="carrier-current">😏</div>
+                      <div id="quick-row" class="quick-row"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col">
+                  <div class="card">
+                    <div class="card-head">
+                      <h2 class="card-title">Output</h2>
+                      <span id="enc-ok" class="pill pill-ok hidden">Verified ✓</span>
+                    </div>
+                    <div class="out-box">
+                      <div id="out-emoji" class="out-emoji hidden"></div>
+                      <div id="out-empty" class="meta-txt">Tap Generate to hide your message inside the selected emoji.</div>
+                      <div id="out-pills" class="pills hidden">
+                        <span class="pill" id="out-fmt">VS-UTF8</span>
+                        <span class="pill" id="out-bytes">0 bytes</span>
+                      </div>
+                    </div>
+                    <button type="button" id="btn-generate" class="btn btn-primary">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l2 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6z"/></svg>
+                      Generate
+                    </button>
+                    <div class="btn-row">
+                      <button type="button" id="btn-enc-copy" class="btn" disabled>Copy</button>
+                      <button type="button" id="btn-enc-ai" class="btn" disabled title="Copy with Python snippet for ChatGPT/Claude">AI</button>
+                      <button type="button" id="btn-enc-share" class="btn" disabled>Share</button>
+                      <button type="button" id="btn-enc-clear" class="btn">Clear</button>
+                    </div>
+                  </div>
+                  <p class="footnote">Steganography only — not encryption. Use “AI” copy when asking ChatGPT to decode.</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- DECODE -->
+            <section id="view-decode" class="panel" role="tabpanel">
+              <div class="grid-2">
                 <div class="card">
                   <div class="card-head">
                     <h2 class="card-title">
-                      <svg id="enc-lock" class="lock-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path class="shackle-enc" d="M7 11V7a5 5 0 0 1 10 0v4"/><rect x="4" y="11" width="16" height="10" rx="2.5"/></svg>
-                      Secret Message
+                      <svg id="dec-lock" class="lock-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path class="shackle-dec" d="M7 11V7a5 5 0 0 1 10 0v4"/><rect x="4" y="11" width="16" height="10" rx="2.5"/></svg>
+                      Auto-Detect Input
                     </h2>
-                    <span class="meta-txt" id="enc-counter">0 chars · 0 bytes</span>
+                    <span class="meta-txt">VS · Tags · ZW</span>
                   </div>
-                  <textarea id="enc-secret" class="textarea" dir="auto" placeholder="Type any text in English, Arabic, or Unicode..."></textarea>
-                </div>
-
-                <div class="card">
-                  <div class="card-head">
-                    <h2 class="card-title">Carrier Emoji</h2>
-                    <button type="button" id="btn-browse" class="btn btn-sm">Browse</button>
-                  </div>
-                  <div class="carrier-row">
-                    <div id="carrier-cur" class="carrier-current" aria-label="Selected emoji">😏</div>
-                    <div id="quick-row" class="quick-row" aria-label="Quick emojis"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="col">
-                <div class="card">
-                  <div class="card-head">
-                    <h2 class="card-title">Result</h2>
-                    <span id="enc-ok" class="pill pill-ok hidden">Verified ✓</span>
-                  </div>
-                  <div class="out-box">
-                    <div id="out-emoji" class="out-emoji hidden"></div>
-                    <div id="out-empty" class="meta-txt">Tap Generate to hide your message inside the selected emoji.</div>
-                    <div id="out-pills" class="pills hidden">
-                      <span class="pill" id="out-bytes">0 bytes</span>
-                      <span class="pill" id="out-vs">0 VS</span>
-                    </div>
-                  </div>
-                  <button type="button" id="btn-generate" class="btn btn-primary">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l2 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6z"/></svg>
-                    Generate
+                  <textarea id="dec-input" class="textarea" dir="auto" placeholder="Paste any encoded emoji (supports VS-UTF8, Tags, Zero-Width)..."></textarea>
+                  <button type="button" id="btn-decode" class="btn btn-success">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+                    Inspect &amp; Decode
                   </button>
                   <div class="btn-row">
-                    <button type="button" id="btn-enc-copy" class="btn" disabled>Copy</button>
-                    <button type="button" id="btn-enc-share" class="btn" disabled>Share</button>
-                    <button type="button" id="btn-enc-clear" class="btn">Clear</button>
+                    <button type="button" id="btn-dec-paste" class="btn">Paste</button>
+                    <button type="button" id="btn-dec-clear" class="btn">Clear</button>
                   </div>
                 </div>
-                <p class="footnote">Steganography only — not encryption. Some chat apps strip hidden selectors.</p>
-              </div>
-            </div>
-          </section>
 
-          <!-- DECODE -->
-          <section id="view-decode" class="panel" role="tabpanel">
-            <div class="grid-2">
-              <div class="card">
-                <div class="card-head">
-                  <h2 class="card-title">
-                    <svg id="dec-lock" class="lock-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path class="shackle-dec" d="M7 11V7a5 5 0 0 1 10 0v4"/><rect x="4" y="11" width="16" height="10" rx="2.5"/></svg>
-                    Encoded Emoji
-                  </h2>
-                </div>
-                <textarea id="dec-input" class="textarea" dir="auto" placeholder="Paste the emoji carrying a hidden message..."></textarea>
-                <button type="button" id="btn-decode" class="btn btn-success">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
-                  Inspect &amp; Decode
-                </button>
-                <div class="btn-row">
-                  <button type="button" id="btn-dec-paste" class="btn">Paste</button>
-                  <button type="button" id="btn-dec-clear" class="btn">Clear</button>
-                </div>
-              </div>
-
-              <div class="card">
-                <div class="card-head">
+                <div class="card">
                   <h2 class="card-title">Extracted Message</h2>
-                </div>
-                <div id="dec-result"><div class="empty">Paste an emoji and tap Inspect &amp; Decode.</div></div>
-                <button type="button" id="btn-dec-copy" class="btn btn-primary hidden">Copy Message</button>
-              </div>
-            </div>
-          </section>
-
-          <!-- HISTORY -->
-          <section id="view-history" class="panel" role="tabpanel">
-            <div class="card">
-              <div class="card-head">
-                <h2 class="card-title">History</h2>
-                <button type="button" id="btn-h-clear" class="btn btn-danger btn-sm" disabled>Clear All</button>
-              </div>
-              <div class="seg" id="h-seg">
-                <button type="button" class="seg-btn active" data-filter="all">All</button>
-                <button type="button" class="seg-btn" data-filter="encode">Encoded</button>
-                <button type="button" class="seg-btn" data-filter="decode">Decoded</button>
-              </div>
-              <input type="search" id="h-search" class="field" placeholder="Search saved entries...">
-            </div>
-            <div id="h-list" class="h-list"></div>
-          </section>
-
-          <!-- SETTINGS -->
-          <section id="view-settings" class="panel" role="tabpanel">
-            <div class="card">
-              <h2 class="card-title">Appearance</h2>
-              <div class="seg" id="theme-seg">
-                <button type="button" class="seg-btn active" data-theme-val="light">Classic Sky</button>
-                <button type="button" class="seg-btn" data-theme-val="dark">Midnight Aero</button>
-              </div>
-              <div class="s-row">
-                <span class="s-label">Window Color</span>
-                <div class="swatches" id="swatches"></div>
-              </div>
-            </div>
-
-            <div class="card">
-              <h2 class="card-title">Storage &amp; Privacy</h2>
-              <div class="s-row">
-                <div>
-                  <div class="s-label">Save History</div>
-                  <div class="s-desc">Keep encoded &amp; decoded items locally on this device.</div>
-                </div>
-                <button type="button" id="sw-history" class="switch" role="switch" aria-checked="true" aria-label="Save history"></button>
-              </div>
-              <div class="s-row">
-                <button type="button" id="btn-wipe" class="btn btn-danger" style="width:100%;">Clear All Local Data</button>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="about-row">
-                <img src="./icons/emoji-cipher-icon.jpg" alt="Emoji Cipher">
-                <div>
-                  <div style="font-weight:700;">Emoji Cipher v3.0.0</div>
-                  <div class="meta-txt">100% Offline · Capacitor 7</div>
+                  <div id="dec-result"><div class="empty">Paste an emoji and tap Inspect &amp; Decode.</div></div>
+                  <button type="button" id="btn-dec-copy" class="btn btn-primary hidden">Copy Message</button>
                 </div>
               </div>
-              <p class="meta-txt" style="margin:0;line-height:1.5;">
-                Hides UTF-8 bytes inside Unicode Variation Selectors (U+FE00–FE0F, U+E0100–E01EF).
-                This is steganography — not cryptographic encryption. Some messaging apps may strip hidden selectors.
-              </p>
-            </div>
-          </section>
+            </section>
+
+            <!-- HISTORY -->
+            <section id="view-history" class="panel" role="tabpanel">
+              <div class="card">
+                <div class="card-head">
+                  <h2 class="card-title">Saved History</h2>
+                  <button type="button" id="btn-h-clear" class="btn btn-danger btn-sm" disabled>Clear All</button>
+                </div>
+                <div class="seg" id="h-seg">
+                  <button type="button" class="seg-btn active" data-filter="all">All</button>
+                  <button type="button" class="seg-btn" data-filter="encode">Encoded</button>
+                  <button type="button" class="seg-btn" data-filter="decode">Decoded</button>
+                </div>
+                <input type="search" id="h-search" class="field" placeholder="Search saved entries...">
+              </div>
+              <div id="h-list" class="h-list"></div>
+            </section>
+
+            <!-- SETTINGS -->
+            <section id="view-settings" class="panel" role="tabpanel">
+              <div class="card">
+                <h2 class="card-title">Appearance</h2>
+                <div class="seg" id="theme-seg">
+                  <button type="button" class="seg-btn active" data-theme-val="light">Classic Sky</button>
+                  <button type="button" class="seg-btn" data-theme-val="dark">Midnight Aero</button>
+                </div>
+                <div class="s-row">
+                  <span class="s-label">Window Color</span>
+                  <div class="swatches" id="swatches"></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <h2 class="card-title">Storage &amp; Privacy</h2>
+                <div class="s-row">
+                  <div>
+                    <div class="s-label">Save History</div>
+                    <div class="s-desc">Keep encoded &amp; decoded items on this device only.</div>
+                  </div>
+                  <button type="button" id="sw-history" class="switch" role="switch" aria-checked="true" aria-label="Save history"></button>
+                </div>
+                <div class="s-row">
+                  <button type="button" id="btn-wipe" class="btn btn-danger" style="width:100%;">Clear All Local Data</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="about-row">
+                  <img src="./icons/emoji-cipher-icon.jpg" alt="Emoji Cipher">
+                  <div>
+                    <div style="font-weight:700;">Emoji Cipher v3.1.0</div>
+                    <div class="meta-txt">100% Offline · Capacitor 7</div>
+                  </div>
+                </div>
+                <p class="meta-txt" style="margin:0;line-height:1.5;">
+                  Supports Variation Selectors (Paul Butler UTF-8), Unicode Tags (ASCII), and Zero-Width Binary decoding.
+                  Steganography is not cryptographic encryption; some chat apps strip invisible characters.
+                </p>
+              </div>
+            </section>
+          </div>
         </div>
       </section>
     </main>
 
-    <!-- Windows 7 Aero Taskbar -->
+    <!-- Rock-Solid Zero-Lag Windows 7 Superbar -->
     <nav class="taskbar" aria-label="Navigation">
       <button type="button" id="btn-orb" class="orb" aria-expanded="false" aria-label="Quick menu">
         <img src="./icons/emoji-cipher-icon.jpg" alt="Menu">
       </button>
 
       <div id="tabs" class="tabs" role="tablist">
-        <div id="pill-ind" class="pill-ind instant" aria-hidden="true"></div>
+        <div class="pill-track" aria-hidden="true"><div id="pill-ind" class="pill-ind"></div></div>
         <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="encode">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <span>Encode</span>
@@ -213,21 +223,21 @@
     </nav>
   </div>
 
-  <!-- Quick Tools Start Menu -->
+  <!-- Start-style Quick Menu -->
   <div id="scrim" class="scrim"></div>
   <aside id="qmenu" class="qmenu" aria-label="Quick Menu">
     <div class="qmenu-in">
       <div class="qmenu-hd">
         <img src="./icons/emoji-cipher-icon.jpg" alt="">
-        <div><b>Emoji Cipher</b><span>Offline Aero Utility</span></div>
+        <div><b>Emoji Cipher</b><span>Universal Offline Utility</span></div>
       </div>
       <div class="qmenu-list">
         <button type="button" class="qmenu-item" data-go="encode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Encode Message</button>
-        <button type="button" class="qmenu-item" data-go="decode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>Decode Emoji</button>
+        <button type="button" class="qmenu-item" data-go="decode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>Auto-Decode Emoji</button>
         <button type="button" class="qmenu-item" data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>
         <div class="qmenu-sep"></div>
         <button type="button" class="qmenu-item" id="qm-theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>Switch Theme</button>
-        <button type="button" class="qmenu-item" id="qm-about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>Security Notice</button>
+        <button type="button" class="qmenu-item" id="qm-about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>Compatibility &amp; AI Info</button>
       </div>
     </div>
   </aside>
