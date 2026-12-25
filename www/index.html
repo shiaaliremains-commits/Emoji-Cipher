@@ -43,13 +43,7 @@
                   </span>
                   <span class="meta" id="enc-counter">0 chars · 0 B</span>
                 </div>
-                <textarea id="enc-secret" class="textarea" dir="auto" placeholder="Type any message in English, Arabic, or Unicode..."></textarea>
-                <div class="seg" id="fmt-seg">
-                  <button type="button" class="seg-btn active" data-fmt="vs">VS-UTF8</button>
-                  <button type="button" class="seg-btn" data-fmt="ec2">EC2</button>
-                  <button type="button" class="seg-btn" data-fmt="tags">Tags</button>
-                  <button type="button" class="seg-btn" data-fmt="zw">ZW</button>
-                </div>
+                <textarea id="enc-secret" class="textarea" dir="auto" placeholder="Type any message (English, Arabic, emojis)..."></textarea>
               </div>
 
               <div class="card">
@@ -72,9 +66,9 @@
                 </div>
                 <div id="preview" class="preview">
                   <div id="out-emoji" class="out-emoji hidden"></div>
-                  <div id="out-empty" class="meta">Tap Generate to create your encoded emoji.</div>
+                  <div id="out-empty" class="meta">Tap Generate to hide your message inside the emoji.</div>
                   <div id="out-chips" class="chips hidden">
-                    <span class="chip" id="out-fmt">VS-UTF8</span>
+                    <span class="chip">VS-UTF8 Standard</span>
                     <span class="chip" id="out-bytes">0 B</span>
                   </div>
                 </div>
@@ -85,7 +79,7 @@
                   <button type="button" id="btn-clear" class="btn">Clear</button>
                 </div>
               </div>
-              <p class="hint">Steganography only — not encryption. Supports VS-UTF8, EC2, Tags &amp; Zero-Width.</p>
+              <p class="hint">Pure open Unicode Variation Selectors standard (UTF-8) — not encryption.</p>
             </div>
           </div>
         </section>
@@ -96,12 +90,12 @@
               <div class="card-head">
                 <span class="label">
                   <svg id="dec-lock" class="lock-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path class="shackle-dec" d="M7 11V7a5 5 0 0 1 10 0v4"/><rect x="4" y="11" width="16" height="10" rx="2.5"/></svg>
-                  Encoded Input
+                  Encoded Emoji
                 </span>
-                <span class="meta">Auto-detects all</span>
+                <span class="meta">Auto-detect</span>
               </div>
-              <textarea id="dec-input" class="textarea" dir="auto" placeholder="Paste any encoded emoji (VS-UTF8, EC2, Tags, Zero-Width)..."></textarea>
-              <button type="button" id="btn-decode" class="btn btn-ok">Inspect &amp; Decode</button>
+              <textarea id="dec-input" class="textarea" dir="auto" placeholder="Paste the encoded emoji here..."></textarea>
+              <button type="button" id="btn-decode" class="btn btn-ok">Decode</button>
               <div class="btn-row">
                 <button type="button" id="btn-paste" class="btn">Paste</button>
                 <button type="button" id="btn-dclear" class="btn">Clear</button>
@@ -109,8 +103,8 @@
             </div>
 
             <div class="card">
-              <span class="label">Extracted Message</span>
-              <div id="dec-res"><div class="empty">Paste an emoji and tap Inspect &amp; Decode.</div></div>
+              <span class="label">Result</span>
+              <div id="dec-res"><div class="empty">Paste an emoji and tap Decode.</div></div>
               <button type="button" id="btn-dcopy" class="btn btn-primary hidden">Copy Message</button>
             </div>
           </div>
@@ -150,7 +144,7 @@
             <div class="s-row">
               <div>
                 <div class="s-title">Save History</div>
-                <div class="s-sub">Store encoded &amp; decoded items locally only.</div>
+                <div class="s-sub">Store encoded &amp; decoded items on this device only.</div>
               </div>
               <button type="button" id="tog-hist" class="toggle" role="switch" aria-checked="true" aria-label="Save history"></button>
             </div>
@@ -163,13 +157,13 @@
             <div class="about-head">
               <img src="./icons/emoji-cipher-icon.jpg" alt="Emoji Cipher">
               <div>
-                <div style="font-weight:700;">Emoji Cipher v4.1.0</div>
-                <div class="meta">Offline · Capacitor 7</div>
+                <div style="font-weight:700;">Emoji Cipher v5.1.0</div>
+                <div class="meta">Offline · Standard VS-UTF8</div>
               </div>
             </div>
             <p class="meta" style="margin:0;line-height:1.5;">
-              Supports VS-UTF8, EC2 (U+2063/2064 Base64URL wrapper), Unicode Tags, and Zero-Width Binary.
-              Steganography is not cryptographic encryption; some chat apps strip invisible characters.
+              Uses the open Unicode Variation Selectors UTF-8 standard (no custom wrappers).
+              Steganography is not encryption; some chat apps strip invisible characters.
             </p>
           </div>
         </section>

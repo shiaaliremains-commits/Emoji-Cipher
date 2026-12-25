@@ -21,13 +21,6 @@
   const byteToVS = (b) => b < 16 ? String.fromCodePoint(VS_B0 + b) : String.fromCodePoint(VS_S0 + (b - 16));
   const vsToByte = (cp) => (cp >= VS_B0 && cp <= VS_B1) ? cp - VS_B0 : (cp >= VS_S0 && cp <= VS_S1) ? cp - VS_S0 + 16 : -1;
 
-  function bytesToBase64Url(bytes) {
-    let bin = '';
-    for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
-    const b64 = typeof btoa === 'function' ? btoa(bin) : Buffer.from(bytes).toString('base64');
-    return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-  }
-
   function base64UrlToBytes(b64url) {
     if (typeof b64url !== 'string') return null;
     let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
@@ -98,56 +91,32 @@
     return true;
   }
 
-  function encode(carrierInput, secretMessage, mode) {
-    const fmt = (mode === 'ec2' || mode === 'tags' || mode === 'zw') ? mode : 'vs';
+  // Standard Paul Butler VS-UTF8 encoding (pure, zero custom headers)
+  function encode(carrierInput, secretMessage) {
     if (typeof secretMessage !== 'string' || !secretMessage.length) {
-      return { ok: false, error: 'empty_message', encoded: '', carrier: '', format: fmt, byteLength: 0, vsCount: 0, verified: false };
+      return { ok: false, error: 'empty_message', encoded: '', carrier: '', format: 'vs', byteLength: 0, vsCount: 0, verified: false };
     }
     const baseCarrier = stripHiddenSelectors(extractFirstGrapheme(carrierInput || '') || '😏');
-
-    if (fmt === 'tags') {
-      for (let i = 0; i < secretMessage.length; i += 1) {
-        const c = secretMessage.charCodeAt(i);
-        if (!((c >= 0x20 && c <= 0x7e) || c === 0x0a || c === 0x0d || c === 0x09)) {
-          return { ok: false, error: 'tags_ascii_only', encoded: '', carrier: baseCarrier, format: fmt, byteLength: 0, vsCount: 0, verified: false };
-        }
-      }
-      if (secretMessage.length > MAX_BYTES) return { ok: false, error: 'message_too_large', encoded: '', carrier: baseCarrier, format: fmt, byteLength: secretMessage.length, vsCount: 0, verified: false };
-      let hidden = '';
-      for (let i = 0; i < secretMessage.length; i += 1) hidden += String.fromCodePoint(TAG_0 + secretMessage.charCodeAt(i));
-      const encoded = baseCarrier + hidden;
-      const rt = decode(encoded);
-      return { ok: true, encoded, carrier: baseCarrier, format: 'tags', byteLength: secretMessage.length, vsCount: secretMessage.length, warning: secretMessage.length > WARN_BYTES ? 'large_payload' : null, verified: rt.ok && rt.message === secretMessage };
-    }
-
     const msgBytes = enc.encode(secretMessage);
-    if (msgBytes.length > MAX_BYTES) return { ok: false, error: 'message_too_large', encoded: '', carrier: baseCarrier, format: fmt, byteLength: msgBytes.length, vsCount: 0, verified: false };
-
-    let encoded = '';
-    let vsCount = msgBytes.length;
-
-    if (fmt === 'ec2') {
-      const jsonStr = JSON.stringify({ v: 'EC2', e: 0, d: bytesToBase64Url(msgBytes) });
-      const wrapBytes = enc.encode(jsonStr);
-      let hidden = '';
-      for (let i = 0; i < wrapBytes.length; i += 1) hidden += byteToVS(wrapBytes[i]);
-      encoded = baseCarrier + String.fromCodePoint(EC2_START) + hidden + String.fromCodePoint(EC2_END);
-      vsCount = wrapBytes.length;
-    } else if (fmt === 'zw') {
-      let hidden = '';
-      for (let i = 0; i < msgBytes.length; i += 1) {
-        for (let bit = 7; bit >= 0; bit -= 1) hidden += ((msgBytes[i] >> bit) & 1) ? String.fromCodePoint(ZWNJ) : String.fromCodePoint(ZWSP);
-      }
-      encoded = baseCarrier + hidden;
-      vsCount = msgBytes.length * 8;
-    } else {
-      let hidden = '';
-      for (let i = 0; i < msgBytes.length; i += 1) hidden += byteToVS(msgBytes[i]);
-      encoded = baseCarrier + hidden;
+    if (msgBytes.length > MAX_BYTES) {
+      return { ok: false, error: 'message_too_large', encoded: '', carrier: baseCarrier, format: 'vs', byteLength: msgBytes.length, vsCount: 0, verified: false };
     }
 
+    let hidden = '';
+    for (let i = 0; i < msgBytes.length; i += 1) hidden += byteToVS(msgBytes[i]);
+    const encoded = baseCarrier + hidden;
     const rt = decode(encoded);
-    return { ok: true, encoded, carrier: baseCarrier, format: fmt, byteLength: msgBytes.length, vsCount, warning: msgBytes.length > WARN_BYTES ? 'large_payload' : null, verified: rt.ok && rt.message === secretMessage };
+
+    return {
+      ok: true,
+      encoded,
+      carrier: baseCarrier,
+      format: 'vs',
+      byteLength: msgBytes.length,
+      vsCount: msgBytes.length,
+      warning: msgBytes.length > WARN_BYTES ? 'large_payload' : null,
+      verified: rt.ok && rt.message === secretMessage
+    };
   }
 
   function tryUnwrapEC2(text, rawCount) {
@@ -155,14 +124,11 @@
     try {
       const obj = JSON.parse(text);
       if (!obj || obj.v !== 'EC2') return null;
-      if (obj.e !== 0) {
-        return { found: true, ok: false, encrypted: true, format: 'ec2', rawCount, byteLength: 0, hexPreview: '' };
-      }
+      if (obj.e !== 0) return { found: true, ok: false, encrypted: true, format: 'ec2', rawCount, byteLength: 0, hexPreview: '' };
       if (typeof obj.d === 'string') {
         const innerBytes = base64UrlToBytes(obj.d);
         if (!innerBytes) return null;
-        const innerText = decStrict.decode(innerBytes);
-        return { found: true, ok: true, format: 'ec2', message: innerText, byteLength: innerBytes.length, rawCount, hexPreview: hexPreview(innerBytes) };
+        return { found: true, ok: true, format: 'ec2', message: decStrict.decode(innerBytes), byteLength: innerBytes.length, rawCount, hexPreview: hexPreview(innerBytes) };
       }
     } catch (_e) {
       return null;

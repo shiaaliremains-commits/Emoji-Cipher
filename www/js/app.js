@@ -4,8 +4,8 @@
   const K_CFG = 'emoji_cipher_settings_v4';
   const K_HIST = 'emoji_cipher_history_v2';
   const TABS = ['encode', 'decode', 'history', 'settings'];
-  const FMT = { vs: 'VS-UTF8', ec2: 'EC2', tags: 'Tags', zw: 'Zero-Width', zw_alt: 'ZW (ZWNJ/ZWJ)' };
-  const QUICK = ['🔐', '😏', '❤️', '😀', '🔥', '✈️', '💎', '🤫'];
+  const FMT = { vs: 'VS-UTF8', ec2: 'EC2', tags: 'Tags', zw: 'Zero-Width', zw_alt: 'ZW' };
+  const QUICK = ['😏', '🔐', '😀', '🔥', '😎', '💎', '🚀', '❤️'];
   const ACCENTS = [
     { id: 'blue', c: '#3b82f6' },
     { id: 'emerald', c: '#10b981' },
@@ -27,7 +27,6 @@
   const rc = load(K_CFG, {});
   const state = {
     tab: 'encode',
-    fmt: 'vs',
     cfg: {
       theme: rc.theme === 'light' ? 'light' : 'dark',
       accent: ACCENTS.some((a) => a.id === rc.accent) ? rc.accent : 'blue',
@@ -117,7 +116,6 @@
           <div class="h-meta">
             <span style="font-size:1.25rem;">${esc(i.carrier || '🔐')}</span>
             <span class="chip ${i.type === 'decode' ? 'chip-ok' : ''}">${i.type === 'encode' ? 'Encoded' : 'Decoded'}</span>
-            ${i.format ? `<span class="chip">${esc(FMT[i.format] || i.format)}</span>` : ''}
             <span class="meta">${i.byteLength || 0} B</span>
           </div>
           <span class="meta">${esc(fmtTime(i.createdAt))}</span>
@@ -142,26 +140,31 @@
     $('btn-share').disabled = !has;
     if (has) {
       $('out-emoji').textContent = state.lastEnc.carrier;
-      $('out-fmt').textContent = FMT[state.lastEnc.format] || 'VS-UTF8';
       $('out-bytes').textContent = `${state.lastEnc.byteLength} B`;
     }
   }
 
   function renderDec(res, animate) {
     const box = $('dec-res'), cb = $('btn-dcopy'), lk = $('dec-lock');
-    if (!res) { lk.classList.remove('unlocked'); cb.classList.add('hidden'); box.innerHTML = '<div class="empty">Paste an emoji and tap Inspect &amp; Decode.</div>'; return; }
+    if (!res) { lk.classList.remove('unlocked'); cb.classList.add('hidden'); box.innerHTML = '<div class="empty">Paste an emoji and tap Decode.</div>'; return; }
     if (res.ok) {
       lk.classList.add('unlocked'); cb.classList.remove('hidden');
-      box.innerHTML = `<div class="alert a-ok" style="margin-bottom:0.55rem;"><b>${esc(FMT[res.format] || 'Hidden')}</b> · ${res.byteLength} bytes · ${esc(res.carrier || '')}</div><div class="reveal ${animate && animOk() ? 'go' : ''}"><div class="dec-box sel" dir="auto">${esc(res.message)}</div><div class="curtain" aria-hidden="true"></div></div>`;
+      box.innerHTML = `
+        <div class="alert a-ok" style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.55rem;">
+          <span><b>Carrier:</b> <span style="font-size:1.35rem;vertical-align:middle;">${esc(res.carrier || '🔐')}</span></span>
+          <span style="font-size:0.75rem;opacity:0.9;">${esc(FMT[res.format] || 'VS-UTF8')} · ${res.byteLength} B</span>
+        </div>
+        <div class="reveal ${animate && animOk() ? 'go' : ''}"><div class="dec-box sel" dir="auto">${esc(res.message)}</div><div class="curtain" aria-hidden="true"></div></div>
+      `;
       return;
     }
     lk.classList.remove('unlocked'); cb.classList.add('hidden');
     if (res.status === 'encrypted_ec2') {
-      box.innerHTML = '<div class="alert a-warn"><b>Password-protected EC2 emoji</b> — this payload is encrypted (<code>e:1</code>) and needs its original password.</div>';
+      box.innerHTML = '<div class="alert a-warn"><b>Password-protected emoji</b> — this message is encrypted and requires its password.</div>';
     } else if (res.status === 'corrupted') {
       box.innerHTML = `<div class="alert a-err"><b>Corrupted data</b> — found ${res.rawVSCount} selectors, invalid UTF-8.${res.hexPreview ? `<div class="hex sel">${esc(res.hexPreview)}</div>` : ''}</div>`;
     } else {
-      box.innerHTML = '<div class="alert a-warn"><b>No hidden message found</b> — checked VS-UTF8, EC2, Tags, and Zero-Width variants.</div>';
+      box.innerHTML = '<div class="alert a-warn"><b>No hidden message found</b> in this emoji or text.</div>';
     }
   }
 
@@ -210,10 +213,10 @@
     initSheetDrag();
     document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => { bridge.hapticLight(); switchTab(b.dataset.tab); }));
     $('btn-theme').addEventListener('click', () => { state.cfg.theme = state.cfg.theme === 'dark' ? 'light' : 'dark'; save(K_CFG, state.cfg); applyTheme(); });
-    $('btn-info').addEventListener('click', () => showModal('Supported Formats', `
-      <p><b>VS-UTF8</b> — standard Paul Butler raw Variation Selectors (all languages).</p>
-      <p><b>EC2</b> — wraps Variation Selectors in <code>U+2063 / U+2064</code> with JSON Base64URL for full compatibility with EC2 sites.</p>
-      <p><b>Tags</b> (ASCII only) &amp; <b>ZW</b> (Zero-Width Binary) are also supported. Steganography is not encryption.</p>
+    $('btn-info').addEventListener('click', () => showModal('About Emoji Cipher', `
+      <p><b>Standard Format:</b> encodes using pure open Unicode Variation Selectors (<code>U+FE00–FE0F</code> &amp; <code>U+E0100–E01EF</code>) with UTF-8 — supporting English, Arabic, and emojis inside your message.</p>
+      <p><b>Compatibility:</b> works directly with standard VS-UTF8 tools and with any AI using Python. Decode also auto-reads older formats (EC2, Tags, Zero-Width).</p>
+      <p>Steganography is not cryptographic encryption; some chat apps strip invisible characters.</p>
     `));
 
     $('btn-browse').addEventListener('click', openSheet);
@@ -222,11 +225,6 @@
     $('m-x').addEventListener('click', closeModal);
     $('modal-wrap').addEventListener('click', (e) => { if (e.target === $('modal-wrap')) closeModal(); });
 
-    $('fmt-seg').addEventListener('click', (e) => {
-      const b = e.target.closest('.seg-btn'); if (!b) return;
-      state.fmt = b.dataset.fmt;
-      document.querySelectorAll('#fmt-seg .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
-    });
     $('enc-secret').addEventListener('input', updateCount);
     $('q-row').addEventListener('click', (e) => { const b = e.target.closest('.q-btn'); if (b) setCarrier(b.dataset.e); });
     $('custom-e').addEventListener('input', (e) => { if (e.target.value.trim()) setCarrier(e.target.value); });
@@ -235,11 +233,8 @@
 
     $('btn-gen').addEventListener('click', () => {
       const secret = $('enc-secret').value;
-      const res = codec.encode(state.carrier, secret, state.fmt);
-      if (!res.ok) {
-        if (res.error === 'tags_ascii_only') return toast('Tags supports English/ASCII only');
-        return toast(res.error === 'message_too_large' ? 'Message exceeds 64 KB' : 'Enter a message first');
-      }
+      const res = codec.encode(state.carrier, secret);
+      if (!res.ok) return toast(res.error === 'message_too_large' ? 'Message exceeds 64 KB' : 'Enter a message first');
       state.lastEnc = res; renderEnc();
       if (animOk()) {
         const lk = $('enc-lock'), oe = $('out-emoji');
@@ -247,8 +242,8 @@
         oe.classList.remove('hop'); void oe.offsetWidth; oe.classList.add('hop');
       }
       bridge.hapticSuccess();
-      pushHist({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, type: 'encode', format: res.format, carrier: res.carrier, secret, encodedValue: res.encoded, byteLength: res.byteLength, createdAt: new Date().toISOString() });
-      toast(`Encoded (${FMT[res.format]})`);
+      pushHist({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, type: 'encode', format: 'vs', carrier: res.carrier, secret, encodedValue: res.encoded, byteLength: res.byteLength, createdAt: new Date().toISOString() });
+      toast('Emoji ready');
     });
 
     $('btn-copy').addEventListener('click', async () => { if (!state.lastEnc) return; toast((await bridge.copyText(state.lastEnc.encoded)) ? 'Copied' : 'Copy failed'); });
