@@ -2,25 +2,11 @@
   "appId": "com.app.emojicipher",
   "appName": "Emoji Cipher",
   "webDir": "www",
-  "backgroundColor": "#0a4e96",
-  "server": {
-    "androidScheme": "https"
-  },
-  "android": {
-    "adjustMarginsForEdgeToEdge": "force"
-  },
+  "backgroundColor": "#0b1120",
+  "server": { "androidScheme": "https" },
+  "android": { "adjustMarginsForEdgeToEdge": "force" },
   "plugins": {
-    "SplashScreen": {
-      "launchShowDuration": 0,
-      "launchAutoHide": true,
-      "backgroundColor": "#0a4e96",
-      "androidScaleType": "CENTER_CROP",
-      "showSpinner": false
-    },
-    "StatusBar": {
-      "style": "DARK",
-      "backgroundColor": "#0c4789",
-      "overlaysWebView": false
-    }
+    "SplashScreen": { "launchShowDuration": 0, "launchAutoHide": true, "backgroundColor": "#0b1120", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#0b1120", "overlaysWebView": false }
   }
 }

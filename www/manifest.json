@@ -5,8 +5,8 @@
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0a4e96",
-  "theme_color": "#0c4789",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
   "lang": "en",
   "dir": "ltr",
   "icons": [{ "src": "./icons/emoji-cipher-icon.jpg", "sizes": "1024x1024", "type": "image/jpeg", "purpose": "any maskable" }]

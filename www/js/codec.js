@@ -7,9 +7,8 @@
   const VS_B0 = 0xfe00, VS_B1 = 0xfe0f;
   const VS_S0 = 0xe0100, VS_S1 = 0xe01ef;
   const TAG_0 = 0xe0000, TAG_1 = 0xe007f;
-  const ZW0 = 0x200b, ZW1 = 0x200c;
-  const MAX_BYTES = 65536;
-  const WARN_BYTES = 1024;
+  const ZWSP = 0x200b, ZWNJ = 0x200c, ZWJ = 0x200d;
+  const MAX_BYTES = 65536, WARN_BYTES = 1024;
 
   const enc = new TextEncoder();
   const decStrict = new TextDecoder('utf-8', { fatal: true });
@@ -17,16 +16,10 @@
   const isVS = (cp) => (cp >= VS_B0 && cp <= VS_B1) || (cp >= VS_S0 && cp <= VS_S1);
   const isPres = (cp) => cp === 0xfe0e || cp === 0xfe0f;
   const isTag = (cp) => cp >= TAG_0 && cp <= TAG_1;
-  const isZWBit = (cp) => cp === ZW0 || cp === ZW1;
+  const isZW = (cp) => cp === ZWSP || cp === ZWNJ || cp === ZWJ;
 
-  function byteToVS(b) {
-    return b < 16 ? String.fromCodePoint(VS_B0 + b) : String.fromCodePoint(VS_S0 + (b - 16));
-  }
-  function vsToByte(cp) {
-    if (cp >= VS_B0 && cp <= VS_B1) return cp - VS_B0;
-    if (cp >= VS_S0 && cp <= VS_S1) return cp - VS_S0 + 16;
-    return -1;
-  }
+  const byteToVS = (b) => b < 16 ? String.fromCodePoint(VS_B0 + b) : String.fromCodePoint(VS_S0 + (b - 16));
+  const vsToByte = (cp) => (cp >= VS_B0 && cp <= VS_B1) ? cp - VS_B0 : (cp >= VS_S0 && cp <= VS_S1) ? cp - VS_S0 + 16 : -1;
 
   function extractFirstGrapheme(str) {
     if (typeof str !== 'string') return '';
@@ -42,16 +35,15 @@
 
   function stripHiddenSelectors(str) {
     if (typeof str !== 'string') return '';
-    let out = '', prevVS = false, prevCp = -1;
     const cps = Array.from(str).map((ch) => ch.codePointAt(0));
+    let out = '', prevVS = false, prevCp = -1;
     for (let i = 0; i < cps.length; i += 1) {
       const cp = cps[i];
       if (isVS(cp)) {
         if (!prevVS && isPres(cp)) out += String.fromCodePoint(cp);
         prevVS = true;
-      } else if (isTag(cp) || isZWBit(cp)) {
-        // Skip hidden tag / zero-width carrier runs except legitimate flag tags ending with E007F after U+1F3F4
-        if (isTag(cp) && prevCp === 0x1f3f4) {
+      } else if (isTag(cp)) {
+        if (prevCp === 0x1f3f4) {
           let j = i;
           while (j < cps.length && isTag(cps[j])) {
             out += String.fromCodePoint(cps[j]);
@@ -59,6 +51,8 @@
             j += 1;
           }
         }
+        prevVS = false;
+      } else if (cp === ZWSP || cp === ZWNJ) {
         prevVS = false;
       } else {
         out += String.fromCodePoint(cp);
@@ -75,7 +69,7 @@
     return bytes.length > max ? s + ' ...' : s;
   }
 
-  function isReadableText(txt) {
+  function isReadable(txt) {
     if (!txt || !txt.length) return false;
     for (let i = 0; i < txt.length; i += 1) {
       const c = txt.charCodeAt(i);
@@ -86,7 +80,7 @@
 
   function encode(carrierInput, secretMessage, mode) {
     const fmt = mode === 'tags' || mode === 'zw' ? mode : 'vs';
-    if (typeof secretMessage !== 'string' || secretMessage.length === 0) {
+    if (typeof secretMessage !== 'string' || !secretMessage.length) {
       return { ok: false, error: 'empty_message', encoded: '', carrier: '', format: fmt, byteLength: 0, vsCount: 0, verified: false };
     }
     const baseCarrier = stripHiddenSelectors(extractFirstGrapheme(carrierInput || '') || '😏');
@@ -94,63 +88,32 @@
     if (fmt === 'tags') {
       for (let i = 0; i < secretMessage.length; i += 1) {
         const c = secretMessage.charCodeAt(i);
-        const valid = (c >= 0x20 && c <= 0x7e) || c === 0x0a || c === 0x0d || c === 0x09;
-        if (!valid) {
+        if (!((c >= 0x20 && c <= 0x7e) || c === 0x0a || c === 0x0d || c === 0x09)) {
           return { ok: false, error: 'tags_ascii_only', encoded: '', carrier: baseCarrier, format: fmt, byteLength: 0, vsCount: 0, verified: false };
         }
       }
-      if (secretMessage.length > MAX_BYTES) {
-        return { ok: false, error: 'message_too_large', encoded: '', carrier: baseCarrier, format: fmt, byteLength: secretMessage.length, vsCount: 0, verified: false };
-      }
+      if (secretMessage.length > MAX_BYTES) return { ok: false, error: 'message_too_large', encoded: '', carrier: baseCarrier, format: fmt, byteLength: secretMessage.length, vsCount: 0, verified: false };
       let hidden = '';
-      for (let i = 0; i < secretMessage.length; i += 1) {
-        hidden += String.fromCodePoint(TAG_0 + secretMessage.charCodeAt(i));
-      }
+      for (let i = 0; i < secretMessage.length; i += 1) hidden += String.fromCodePoint(TAG_0 + secretMessage.charCodeAt(i));
       const encoded = baseCarrier + hidden;
       const rt = decode(encoded);
-      return {
-        ok: true,
-        encoded,
-        carrier: baseCarrier,
-        format: 'tags',
-        byteLength: secretMessage.length,
-        vsCount: secretMessage.length,
-        warning: secretMessage.length > WARN_BYTES ? 'large_payload' : null,
-        verified: rt.ok && rt.message === secretMessage
-      };
+      return { ok: true, encoded, carrier: baseCarrier, format: 'tags', byteLength: secretMessage.length, vsCount: secretMessage.length, warning: secretMessage.length > WARN_BYTES ? 'large_payload' : null, verified: rt.ok && rt.message === secretMessage };
     }
 
     const bytes = enc.encode(secretMessage);
-    if (bytes.length > MAX_BYTES) {
-      return { ok: false, error: 'message_too_large', encoded: '', carrier: baseCarrier, format: fmt, byteLength: bytes.length, vsCount: 0, verified: false };
-    }
+    if (bytes.length > MAX_BYTES) return { ok: false, error: 'message_too_large', encoded: '', carrier: baseCarrier, format: fmt, byteLength: bytes.length, vsCount: 0, verified: false };
 
     let hidden = '';
     if (fmt === 'zw') {
       for (let i = 0; i < bytes.length; i += 1) {
-        const b = bytes[i];
-        for (let bit = 7; bit >= 0; bit -= 1) {
-          hidden += ((b >> bit) & 1) ? String.fromCodePoint(ZW1) : String.fromCodePoint(ZW0);
-        }
+        for (let bit = 7; bit >= 0; bit -= 1) hidden += ((bytes[i] >> bit) & 1) ? String.fromCodePoint(ZWNJ) : String.fromCodePoint(ZWSP);
       }
     } else {
-      for (let i = 0; i < bytes.length; i += 1) {
-        hidden += byteToVS(bytes[i]);
-      }
+      for (let i = 0; i < bytes.length; i += 1) hidden += byteToVS(bytes[i]);
     }
-
     const encoded = baseCarrier + hidden;
     const rt = decode(encoded);
-    return {
-      ok: true,
-      encoded,
-      carrier: baseCarrier,
-      format: fmt,
-      byteLength: bytes.length,
-      vsCount: fmt === 'zw' ? bytes.length * 8 : bytes.length,
-      warning: bytes.length > WARN_BYTES ? 'large_payload' : null,
-      verified: rt.ok && rt.message === secretMessage
-    };
+    return { ok: true, encoded, carrier: baseCarrier, format: fmt, byteLength: bytes.length, vsCount: fmt === 'zw' ? bytes.length * 8 : bytes.length, warning: bytes.length > WARN_BYTES ? 'large_payload' : null, verified: rt.ok && rt.message === secretMessage };
   }
 
   function decodeVS(cps) {
@@ -161,7 +124,7 @@
         if (!cur) { cur = { prev, bytes: [], codePoints: [] }; runs.push(cur); }
         cur.bytes.push(vsToByte(cp));
         cur.codePoints.push(cp);
-      } else { cur = null; }
+      } else cur = null;
       prev = cp;
     }
     const rawCount = runs.reduce((a, r) => a + r.codePoints.length, 0);
@@ -179,7 +142,7 @@
       const arr = new Uint8Array(b);
       try {
         const text = decStrict.decode(arr);
-        if (text.length) return { found: true, ok: true, format: 'vs', message: text, byteLength: arr.length, rawCount, runsFound: cands.length, hexPreview: hexPreview(arr) };
+        if (text.length) return { found: true, ok: true, format: 'vs', message: text, byteLength: arr.length, rawCount, hexPreview: hexPreview(arr) };
       } catch (err) {
         lastBad = { byteLength: arr.length, hexPreview: hexPreview(arr, 24), reason: err.message };
       }
@@ -194,12 +157,11 @@
       if (isTag(cp)) {
         if (!cur) { cur = { prev, cps: [] }; runs.push(cur); }
         cur.cps.push(cp);
-      } else { cur = null; }
+      } else cur = null;
       prev = cp;
     }
     const cands = [];
     for (const r of runs) {
-      // Ignore legitimate regional subdivision flag tags (e.g. England, Scotland, Wales)
       if (r.prev === 0x1f3f4 && r.cps[r.cps.length - 1] === 0xe007f && r.cps.length <= 7) continue;
       const bytes = [];
       let valid = true;
@@ -213,21 +175,20 @@
     }
     if (!cands.length) return null;
     cands.sort((a, b) => b.bytes.length - a.bytes.length);
-    const best = cands[0];
-    const arr = new Uint8Array(best.bytes);
-    return { found: true, ok: true, format: 'tags', message: decStrict.decode(arr), byteLength: arr.length, rawCount: best.raw, runsFound: cands.length, hexPreview: hexPreview(arr) };
+    const arr = new Uint8Array(cands[0].bytes);
+    return { found: true, ok: true, format: 'tags', message: decStrict.decode(arr), byteLength: arr.length, rawCount: cands[0].raw, hexPreview: hexPreview(arr) };
   }
 
-  function decodeZW(cps) {
+  function tryZWBitMap(cps, zeroCp, oneCp, fmtName) {
     const runs = [];
     let cur = null;
     for (const cp of cps) {
-      if (isZWBit(cp)) {
+      if (cp === zeroCp || cp === oneCp) {
         if (!cur) { cur = []; runs.push(cur); }
-        cur.push(cp === ZW1 ? 1 : 0);
-      } else { cur = null; }
+        cur.push(cp === oneCp ? 1 : 0);
+      } else cur = null;
     }
-    const cands = runs.filter((bits) => bits.length >= 8 && bits.length % 8 === 0).sort((a, b) => b.length - a.length);
+    const cands = runs.filter((b) => b.length >= 8 && b.length % 8 === 0).sort((a, b) => b.length - a.length);
     for (const bits of cands) {
       const bytes = [];
       for (let i = 0; i < bits.length; i += 8) {
@@ -238,18 +199,14 @@
       const arr = new Uint8Array(bytes);
       try {
         const text = decStrict.decode(arr);
-        if (isReadableText(text)) {
-          return { found: true, ok: true, format: 'zw', message: text, byteLength: arr.length, rawCount: bits.length, runsFound: cands.length, hexPreview: hexPreview(arr) };
-        }
-      } catch (_e) {
-        // Try next candidate
-      }
+        if (isReadable(text)) return { found: true, ok: true, format: fmtName, message: text, byteLength: arr.length, rawCount: bits.length, hexPreview: hexPreview(arr) };
+      } catch (_e) {}
     }
     return null;
   }
 
   function decode(input) {
-    if (typeof input !== 'string' || input.length === 0) {
+    if (typeof input !== 'string' || !input.length) {
       return { ok: false, status: 'empty_input', format: null, message: '', carrier: '', byteLength: 0, rawVSCount: 0, hexPreview: '' };
     }
     try {
@@ -257,24 +214,20 @@
       const carrier = stripHiddenSelectors(input).trim();
 
       const vs = decodeVS(cps);
-      if (vs.found && vs.ok) {
-        return { ok: true, status: 'decoded', format: 'vs', message: vs.message, carrier, byteLength: vs.byteLength, rawVSCount: vs.rawCount, runsFound: vs.runsFound, hexPreview: vs.hexPreview };
-      }
+      if (vs.found && vs.ok) return { ok: true, status: 'decoded', format: 'vs', message: vs.message, carrier, byteLength: vs.byteLength, rawVSCount: vs.rawCount, hexPreview: vs.hexPreview };
 
       const tags = decodeTags(cps);
-      if (tags && tags.ok) {
-        return { ok: true, status: 'decoded', format: 'tags', message: tags.message, carrier, byteLength: tags.byteLength, rawVSCount: tags.rawCount, runsFound: tags.runsFound, hexPreview: tags.hexPreview };
-      }
+      if (tags && tags.ok) return { ok: true, status: 'decoded', format: 'tags', message: tags.message, carrier, byteLength: tags.byteLength, rawVSCount: tags.rawCount, hexPreview: tags.hexPreview };
 
-      const zw = decodeZW(cps);
-      if (zw && zw.ok) {
-        return { ok: true, status: 'decoded', format: 'zw', message: zw.message, carrier, byteLength: zw.byteLength, rawVSCount: zw.rawCount, runsFound: zw.runsFound, hexPreview: zw.hexPreview };
-      }
+      const zw1 = tryZWBitMap(cps, ZWSP, ZWNJ, 'zw');
+      if (zw1) return { ok: true, status: 'decoded', format: 'zw', message: zw1.message, carrier, byteLength: zw1.byteLength, rawVSCount: zw1.rawCount, hexPreview: zw1.hexPreview };
+
+      const zw2 = tryZWBitMap(cps, ZWNJ, ZWJ, 'zw_alt');
+      if (zw2) return { ok: true, status: 'decoded', format: 'zw_alt', message: zw2.message, carrier, byteLength: zw2.byteLength, rawVSCount: zw2.rawCount, hexPreview: zw2.hexPreview };
 
       if (vs.found && !vs.ok) {
         return { ok: false, status: 'corrupted', format: 'vs', message: '', carrier, byteLength: vs.byteLength, rawVSCount: vs.rawCount, hexPreview: vs.hexPreview, reason: vs.reason };
       }
-
       return { ok: false, status: 'no_hidden_data', format: null, message: '', carrier, byteLength: 0, rawVSCount: vs.rawCount, hexPreview: '' };
     } catch (err) {
       return { ok: false, status: 'corrupted', format: null, message: '', carrier: '', byteLength: 0, rawVSCount: 0, hexPreview: '', reason: err.message };
@@ -282,39 +235,15 @@
   }
 
   function buildAIPrompt(encoded, format) {
-    const literal = JSON.stringify(encoded);
+    const lit = JSON.stringify(encoded);
     if (format === 'tags') {
-      return [
-        'Run this Python code to decode the hidden Unicode Tag message (do not guess from tokens):',
-        `s = ${literal}`,
-        'print("".join(chr(ord(c)-0xE0000) for c in s if 0xE0000<=ord(c)<=0xE007E and ord(c)!=0xE007F))'
-      ].join('\n');
+      return `Run this Python code to decode the hidden Unicode Tag message (do not guess from text tokens):\ns = ${lit}\nprint("".join(chr(ord(c)-0xE0000) for c in s if 0xE0000<=ord(c)<=0xE007E and ord(c)!=0xE007F))`;
     }
     if (format === 'zw') {
-      return [
-        'Run this Python code to decode the hidden Zero-Width UTF-8 message (do not guess from tokens):',
-        `s = ${literal}`,
-        'bits = [1 if ord(c)==0x200C else 0 for c in s if ord(c) in (0x200B,0x200C)]',
-        'b = bytes(int("".join(map(str,bits[i:i+8])),2) for i in range(0,len(bits)-len(bits)%8,8))',
-        'print(b.decode("utf-8"))'
-      ].join('\n');
+      return `Run this Python code to decode the hidden Zero-Width UTF-8 message (do not guess from text tokens):\ns = ${lit}\nbits = [1 if ord(c)==0x200C else 0 for c in s if ord(c) in (0x200B,0x200C)]\nb = bytes(int("".join(map(str,bits[i:i+8])),2) for i in range(0,len(bits)-len(bits)%8,8))\nprint(b.decode("utf-8"))`;
     }
-    return [
-      'Run this Python code to decode the hidden Variation Selector UTF-8 message (do not guess from tokens):',
-      `s = ${literal}`,
-      'b = [ord(c)-0xFE00 if 0xFE00<=ord(c)<=0xFE0F else ord(c)-0xE0100+16 for c in s if 0xFE00<=ord(c)<=0xFE0F or 0xE0100<=ord(c)<=0xE01EF]',
-      'if len(b)>1 and b[0] in (14,15): b=b[1:]',
-      'print(bytes(b).decode("utf-8"))'
-    ].join('\n');
+    return `Run this Python code to decode the hidden Variation Selector UTF-8 message (do not guess from text tokens):\ns = ${lit}\nb = [ord(c)-0xFE00 if 0xFE00<=ord(c)<=0xFE0F else ord(c)-0xE0100+16 for c in s if 0xFE00<=ord(c)<=0xFE0F or 0xE0100<=ord(c)<=0xE01EF]\nif len(b)>1 and b[0] in (14,15): b=b[1:]\nprint(bytes(b).decode("utf-8"))`;
   }
 
-  return {
-    MAX_PAYLOAD_BYTES: MAX_BYTES,
-    WARN_PAYLOAD_BYTES: WARN_BYTES,
-    extractFirstGrapheme,
-    stripHiddenSelectors,
-    encode,
-    decode,
-    buildAIPrompt
-  };
+  return { MAX_PAYLOAD_BYTES: MAX_BYTES, WARN_PAYLOAD_BYTES: WARN_BYTES, extractFirstGrapheme, stripHiddenSelectors, encode, decode, buildAIPrompt };
 });
