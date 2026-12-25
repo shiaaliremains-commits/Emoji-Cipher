@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'emoji-cipher-v4.0.0';
+const CACHE_NAME = 'emoji-cipher-v4.1.0';
 const ASSETS = ['./', './index.html', './manifest.json', './icons/emoji-cipher-icon.jpg', './css/style.css', './js/emojis.js', './js/codec.js', './js/bridge.js', './js/app.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))); self.clients.claim(); });

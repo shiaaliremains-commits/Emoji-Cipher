@@ -4,8 +4,8 @@
   const K_CFG = 'emoji_cipher_settings_v4';
   const K_HIST = 'emoji_cipher_history_v2';
   const TABS = ['encode', 'decode', 'history', 'settings'];
-  const FMT = { vs: 'VS-UTF8', tags: 'Tags', zw: 'Zero-Width', zw_alt: 'ZW (ZWNJ/ZWJ)' };
-  const QUICK = ['😏', '🔐', '❤️', '😀', '🔥', '✈️', '💎', '🤫'];
+  const FMT = { vs: 'VS-UTF8', ec2: 'EC2', tags: 'Tags', zw: 'Zero-Width', zw_alt: 'ZW (ZWNJ/ZWJ)' };
+  const QUICK = ['🔐', '😏', '❤️', '😀', '🔥', '✈️', '💎', '🤫'];
   const ACCENTS = [
     { id: 'blue', c: '#3b82f6' },
     { id: 'emerald', c: '#10b981' },
@@ -139,7 +139,6 @@
     $('out-empty').classList.toggle('hidden', has);
     $('enc-ok').classList.toggle('hidden', !(has && state.lastEnc.verified));
     $('btn-copy').disabled = !has;
-    $('btn-ai').disabled = !has;
     $('btn-share').disabled = !has;
     if (has) {
       $('out-emoji').textContent = state.lastEnc.carrier;
@@ -157,9 +156,13 @@
       return;
     }
     lk.classList.remove('unlocked'); cb.classList.add('hidden');
-    box.innerHTML = res.status === 'corrupted'
-      ? `<div class="alert a-err"><b>Corrupted data</b> — found ${res.rawVSCount} selectors, invalid UTF-8.${res.hexPreview ? `<div class="hex sel">${esc(res.hexPreview)}</div>` : ''}</div>`
-      : '<div class="alert a-warn"><b>No hidden message found</b> — checked VS-UTF8, Tags, and Zero-Width variants.</div>';
+    if (res.status === 'encrypted_ec2') {
+      box.innerHTML = '<div class="alert a-warn"><b>Password-protected EC2 emoji</b> — this payload is encrypted (<code>e:1</code>) and needs its original password.</div>';
+    } else if (res.status === 'corrupted') {
+      box.innerHTML = `<div class="alert a-err"><b>Corrupted data</b> — found ${res.rawVSCount} selectors, invalid UTF-8.${res.hexPreview ? `<div class="hex sel">${esc(res.hexPreview)}</div>` : ''}</div>`;
+    } else {
+      box.innerHTML = '<div class="alert a-warn"><b>No hidden message found</b> — checked VS-UTF8, EC2, Tags, and Zero-Width variants.</div>';
+    }
   }
 
   function switchTab(id) {
@@ -207,10 +210,10 @@
     initSheetDrag();
     document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => { bridge.hapticLight(); switchTab(b.dataset.tab); }));
     $('btn-theme').addEventListener('click', () => { state.cfg.theme = state.cfg.theme === 'dark' ? 'light' : 'dark'; save(K_CFG, state.cfg); applyTheme(); });
-    $('btn-info').addEventListener('click', () => showModal('Compatibility & AI Guide', `
-      <p><b>Why some Google tools fail:</b> websites use incompatible invisible standards. This app encodes in <b>VS-UTF8</b> (Paul Butler standard), plus <b>Tags</b> &amp; <b>Zero-Width</b>, and auto-decodes all 4 major variants.</p>
-      <p><b>Why AI fails on raw emojis:</b> AI models read tokens, not invisible Unicode hex. Tap <b>AI</b> to copy a ready Python snippet that ChatGPT / Claude / Gemini execute to decode 100% verbatim.</p>
-      <p>Steganography is not cryptographic encryption; some chat apps strip invisible characters.</p>
+    $('btn-info').addEventListener('click', () => showModal('Supported Formats', `
+      <p><b>VS-UTF8</b> — standard Paul Butler raw Variation Selectors (all languages).</p>
+      <p><b>EC2</b> — wraps Variation Selectors in <code>U+2063 / U+2064</code> with JSON Base64URL for full compatibility with EC2 sites.</p>
+      <p><b>Tags</b> (ASCII only) &amp; <b>ZW</b> (Zero-Width Binary) are also supported. Steganography is not encryption.</p>
     `));
 
     $('btn-browse').addEventListener('click', openSheet);
@@ -248,8 +251,7 @@
       toast(`Encoded (${FMT[res.format]})`);
     });
 
-    $('btn-copy').addEventListener('click', async () => { if (!state.lastEnc) return; toast((await bridge.copyText(state.lastEnc.encoded)) ? 'Copied raw emoji' : 'Copy failed'); });
-    $('btn-ai').addEventListener('click', async () => { if (!state.lastEnc) return; toast((await bridge.copyText(codec.buildAIPrompt(state.lastEnc.encoded, state.lastEnc.format))) ? 'Copied AI Python prompt' : 'Copy failed'); });
+    $('btn-copy').addEventListener('click', async () => { if (!state.lastEnc) return; toast((await bridge.copyText(state.lastEnc.encoded)) ? 'Copied' : 'Copy failed'); });
     $('btn-share').addEventListener('click', async () => { if (!state.lastEnc) return; const r = await bridge.shareText(state.lastEnc.encoded, 'Emoji Cipher'); toast(r.method === 'copy_fallback' ? (r.ok ? 'Copied to clipboard' : 'Share failed') : (r.ok ? 'Shared' : 'Share canceled')); });
     $('btn-clear').addEventListener('click', () => { $('enc-secret').value = ''; state.lastEnc = null; updateCount(); renderEnc(); });
 
