@@ -1,11 +1,11 @@
 'use strict';
 
-const CACHE_NAME = 'emoji-cipher-aero-v2.1.1';
+const CACHE_NAME = 'emoji-cipher-aero-v2.2.0';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon.svg',
+  './icons/emoji-cipher-icon.jpg',
   './css/aero.css',
   './js/i18n.js',
   './js/emojis.js',

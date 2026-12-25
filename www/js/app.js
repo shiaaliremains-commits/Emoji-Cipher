@@ -4,6 +4,8 @@
   const STORAGE_SETTINGS = 'emoji_cipher_settings_v2';
   const STORAGE_HISTORY = 'emoji_cipher_history_v2';
   const MAX_HISTORY_ITEMS = 200;
+  const TAB_ORDER = ['encode', 'decode', 'history', 'settings'];
+  const QUICK_EMOJIS = ['🔐', '❤️', '😀', '🔥', '🛡️', '✈️', '💎', '🤫'];
 
   const codec = window.EmojiCipherCodec;
   const bridge = window.EmojiCipherBridge;
@@ -23,6 +25,7 @@
     lang: 'ar',
     theme: 'light',
     tint: 'blue',
+    animationsEnabled: true,
     saveHistory: true,
     maskHistory: false
   };
@@ -39,12 +42,15 @@
     lastEncoded: null,
     lastDecoded: null,
     revealedIds: new Set(),
+    removingIds: new Set(),
     toastTimer: null,
     modalConfirmHandler: null,
-    openDropdownId: null
+    openDropdownId: null,
+    sheetOpen: false
   };
 
   const utf8Meter = new TextEncoder();
+  const reducedMotionMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
   function $(id) {
     return document.getElementById(id);
@@ -52,6 +58,12 @@
 
   function t(key) {
     return i18n.t(state.settings.lang, key);
+  }
+
+  function motionAllowed() {
+    if (!state.settings.animationsEnabled) return false;
+    if (reducedMotionMQ && reducedMotionMQ.matches) return false;
+    return true;
   }
 
   function escapeHtml(value) {
@@ -63,6 +75,10 @@
       .replace(/'/g, '&#39;');
   }
 
+  function clamp(num, min, max) {
+    return Math.max(min, Math.min(max, num));
+  }
+
   function loadSettings() {
     try {
       const raw = localStorage.getItem(STORAGE_SETTINGS);
@@ -72,6 +88,7 @@
         lang: parsed.lang === 'en' ? 'en' : 'ar',
         theme: parsed.theme === 'dark' ? 'dark' : 'light',
         tint: TINTS.some((item) => item.id === parsed.tint) ? parsed.tint : 'blue',
+        animationsEnabled: typeof parsed.animationsEnabled === 'boolean' ? parsed.animationsEnabled : true,
         saveHistory: typeof parsed.saveHistory === 'boolean' ? parsed.saveHistory : true,
         maskHistory: typeof parsed.maskHistory === 'boolean' ? parsed.maskHistory : false
       };
@@ -84,7 +101,7 @@
     try {
       localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(state.settings));
     } catch (_err) {
-      // Ignore storage errors
+      // Ignore
     }
   }
 
@@ -103,7 +120,7 @@
     try {
       localStorage.setItem(STORAGE_HISTORY, JSON.stringify(state.history.slice(0, MAX_HISTORY_ITEMS)));
     } catch (_err) {
-      // Ignore storage errors
+      // Ignore
     }
   }
 
@@ -111,12 +128,7 @@
     try {
       const date = new Date(iso);
       const locale = state.settings.lang === 'ar' ? 'ar' : 'en-US';
-      return date.toLocaleString(locale, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+      return date.toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     } catch (_err) {
       return '';
     }
@@ -130,7 +142,7 @@
     if (state.toastTimer) clearTimeout(state.toastTimer);
     state.toastTimer = setTimeout(() => {
       el.classList.remove('show');
-    }, 2800);
+    }, 2600);
   }
 
   function closeAllDropdowns() {
@@ -196,6 +208,7 @@
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.body.setAttribute('data-theme', state.settings.theme);
     document.body.setAttribute('data-tint', state.settings.tint);
+    document.body.setAttribute('data-animations', motionAllowed() ? 'on' : 'off');
 
     const tintObj = TINTS.find((item) => item.id === state.settings.tint) || TINTS[0];
     const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -203,6 +216,7 @@
       metaTheme.setAttribute('content', state.settings.theme === 'dark' ? '#071426' : tintObj.statusHex);
     }
     bridge.syncStatusBar(state.settings.theme, tintObj.statusHex);
+    requestAnimationFrame(() => positionSliderPill(state.activeTab, true));
   }
 
   function updateTitleBarView() {
@@ -232,12 +246,14 @@
     renderAllDropdowns();
     renderTintSwatches();
     renderPrivacySwitches();
+    renderQuickEmojis();
     renderEmojiGrid();
     renderHistory();
     renderEncodePreview();
     if (state.lastDecoded) {
-      renderDecodeResult(state.lastDecoded);
+      renderDecodeResult(state.lastDecoded, false);
     }
+    requestAnimationFrame(() => positionSliderPill(state.activeTab, true));
   }
 
   function renderAllDropdowns() {
@@ -308,10 +324,22 @@
   }
 
   function renderPrivacySwitches() {
+    const animBtn = $('toggle-animations');
     const saveBtn = $('toggle-save-history');
     const maskBtn = $('toggle-mask-history');
+    if (animBtn) animBtn.setAttribute('aria-checked', String(state.settings.animationsEnabled));
     if (saveBtn) saveBtn.setAttribute('aria-checked', String(state.settings.saveHistory));
     if (maskBtn) maskBtn.setAttribute('aria-checked', String(state.settings.maskHistory));
+  }
+
+  function renderQuickEmojis() {
+    const row = $('quick-emoji-row');
+    if (!row) return;
+    row.innerHTML = QUICK_EMOJIS.map((emoji) => `
+      <button type="button" class="quick-emoji-btn ${state.selectedCarrier === emoji ? 'selected' : ''}" data-emoji="${escapeHtml(emoji)}" aria-label="${escapeHtml(emoji)}">
+        ${escapeHtml(emoji)}
+      </button>
+    `).join('');
   }
 
   function renderEmojiGrid() {
@@ -344,6 +372,7 @@
     state.selectedCarrier = codec.stripHiddenSelectors(cleaned) || cleaned;
     const display = $('selected-carrier-display');
     if (display) display.textContent = state.selectedCarrier;
+    renderQuickEmojis();
     renderEmojiGrid();
   }
 
@@ -354,6 +383,31 @@
     const byteEl = $('live-byte-count');
     if (charEl) charEl.textContent = String(Array.from(text).length);
     if (byteEl) byteEl.textContent = String(utf8Meter.encode(text).length);
+  }
+
+  function triggerEncodeEffects() {
+    if (!motionAllowed()) return;
+
+    const sheen = $('window-sheen');
+    if (sheen) {
+      sheen.classList.remove('is-sweeping');
+      void sheen.offsetWidth;
+      sheen.classList.add('is-sweeping');
+    }
+
+    const lock = $('encode-lock-svg');
+    if (lock) {
+      lock.classList.remove('lock-closing');
+      void lock.offsetWidth;
+      lock.classList.add('lock-closing');
+    }
+
+    const emojiEl = $('encode-output-emoji');
+    if (emojiEl) {
+      emojiEl.classList.remove('is-bouncing');
+      void emojiEl.offsetWidth;
+      emojiEl.classList.add('is-bouncing');
+    }
   }
 
   function renderEncodePreview() {
@@ -413,7 +467,10 @@
     $('selected-carrier-display').textContent = result.carrier;
     state.lastEncoded = result;
     renderEncodePreview();
+    renderQuickEmojis();
     renderEmojiGrid();
+    triggerEncodeEffects();
+    bridge.hapticSuccess();
 
     pushHistory({
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -428,18 +485,21 @@
     showToast(t('toastEncoded'));
   }
 
-  function renderDecodeResult(result) {
+  function renderDecodeResult(result, animateReveal) {
     const area = $('decode-result-area');
     const copyRow = $('decode-copy-row');
+    const lockSvg = $('decode-lock-svg');
     if (!area || !copyRow) return;
 
     if (!result) {
+      if (lockSvg) lockSvg.classList.remove('is-unlocked');
       area.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><div>${escapeHtml(t('decodeResultPlaceholder'))}</div></div>`;
       copyRow.classList.add('hidden');
       return;
     }
 
     if (result.ok) {
+      if (lockSvg) lockSvg.classList.add('is-unlocked');
       const multiNote = result.runsFound > 1
         ? `<div class="aero-banner aero-banner-info" style="margin-top:6px;">${escapeHtml(t('decodeRunsNote'))}</div>`
         : '';
@@ -453,13 +513,17 @@
             <span class="aero-pill">${escapeHtml(t('encodeStatSelectors'))}: <strong>${result.rawVSCount}</strong></span>
           </div>
         </div>
-        <div class="decoded-output-box selectable" dir="auto">${escapeHtml(result.message)}</div>
+        <div class="decoded-reveal-wrap ${animateReveal && motionAllowed() ? 'is-revealing' : ''}">
+          <div class="decoded-output-box selectable" dir="auto">${escapeHtml(result.message)}</div>
+          <div class="decoded-reveal-curtain" aria-hidden="true"></div>
+        </div>
         ${multiNote}
       `;
       copyRow.classList.remove('hidden');
       return;
     }
 
+    if (lockSvg) lockSvg.classList.remove('is-unlocked');
     copyRow.classList.add('hidden');
 
     if (result.status === 'corrupted') {
@@ -497,9 +561,10 @@
 
     const result = codec.decode(raw);
     state.lastDecoded = result;
-    renderDecodeResult(result);
+    renderDecodeResult(result, true);
 
     if (result.ok) {
+      bridge.hapticSuccess();
       pushHistory({
         id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         type: 'decode',
@@ -579,24 +644,338 @@
     }).join('');
   }
 
-  function switchTab(tabId) {
-    if (!['encode', 'decode', 'history', 'settings'].includes(tabId)) return;
-    state.activeTab = tabId;
+  /* Liquid Glass Taskbar Slider (Pointer Events + setPointerCapture + Spring + Haptics) */
+  function getTabButton(tabId) {
+    return document.querySelector(`.task-btn[data-tab="${tabId}"]`);
+  }
+
+  function getTabMetrics(tabId) {
+    const track = $('taskbar-buttons');
+    const btn = getTabButton(tabId);
+    if (!track || !btn) return null;
+    const trackRect = track.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+    return {
+      trackRect,
+      left: btnRect.left - trackRect.left,
+      width: btnRect.width,
+      centerX: btnRect.left + btnRect.width / 2
+    };
+  }
+
+  function getNearestTabByClientX(clientX) {
+    let bestTab = state.activeTab;
+    let bestDist = Infinity;
+    for (let i = 0; i < TAB_ORDER.length; i += 1) {
+      const id = TAB_ORDER[i];
+      const metrics = getTabMetrics(id);
+      if (!metrics) continue;
+      const dist = Math.abs(clientX - metrics.centerX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestTab = id;
+      }
+    }
+    return bestTab;
+  }
+
+  function clearDragHighlight() {
+    document.querySelectorAll('.task-btn.is-drag-target').forEach((btn) => {
+      btn.classList.remove('is-drag-target');
+    });
+  }
+
+  function positionSliderPill(tabId, immediate) {
+    const pill = $('taskbar-slider-pill');
+    const metrics = getTabMetrics(tabId);
+    if (!pill || !metrics || metrics.width <= 0) return;
+
+    pill.classList.remove('is-dragging');
+    pill.classList.toggle('no-transition', Boolean(immediate || !motionAllowed()));
+    pill.style.width = `${metrics.width.toFixed(1)}px`;
+    pill.style.transform = `translate3d(${metrics.left.toFixed(1)}px, 0, 0) scale(1, 1)`;
+    if (immediate) {
+      void pill.offsetWidth;
+      pill.classList.remove('no-transition');
+    }
+  }
+
+  function switchTab(tabId, options) {
+    if (!TAB_ORDER.includes(tabId)) return;
+    const opts = options || {};
+    const prevTab = state.activeTab;
+    const changed = tabId !== prevTab;
+
     closeAllDropdowns();
     setStartMenuOpen(false);
+    closeEmojiSheet();
 
-    document.querySelectorAll('.view-panel').forEach((panel) => {
-      panel.classList.toggle('active', panel.id === `view-${tabId}`);
-    });
+    const prevMetrics = getTabMetrics(prevTab);
+    const nextMetrics = getTabMetrics(tabId);
+    const moveRight = prevMetrics && nextMetrics ? nextMetrics.centerX >= prevMetrics.centerX : true;
+
+    state.activeTab = tabId;
+
     document.querySelectorAll('.task-btn').forEach((btn) => {
       const isCurrent = btn.getAttribute('data-tab') === tabId;
       btn.classList.toggle('active', isCurrent);
       btn.setAttribute('aria-selected', String(isCurrent));
     });
 
-    const client = $('window-client');
-    if (client) client.scrollTop = 0;
+    if (changed) {
+      document.querySelectorAll('.view-panel').forEach((panel) => {
+        panel.classList.remove('active', 'enter-from-right', 'enter-from-left');
+      });
+      const nextPanel = $(`view-${tabId}`);
+      if (nextPanel) {
+        nextPanel.classList.add('active');
+        if (motionAllowed()) {
+          void nextPanel.offsetWidth;
+          nextPanel.classList.add(moveRight ? 'enter-from-right' : 'enter-from-left');
+        }
+      }
+      const client = $('window-client');
+      if (client) client.scrollTop = 0;
+    }
+
     updateTitleBarView();
+    if (!opts.skipPill) {
+      positionSliderPill(tabId, Boolean(opts.immediate));
+    }
+  }
+
+  function initTaskbarSlider() {
+    const track = $('taskbar-buttons');
+    const pill = $('taskbar-slider-pill');
+    if (!track || !pill) return;
+
+    const drag = {
+      pointerId: null,
+      startX: 0,
+      lastX: 0,
+      lastTime: 0,
+      isDragging: false,
+      holdTimer: null,
+      hoverTab: state.activeTab
+    };
+
+    function activateDragVisual(clientX, velocityX) {
+      const activeMetrics = getTabMetrics(drag.hoverTab || state.activeTab);
+      if (!activeMetrics) return;
+      const trackRect = activeMetrics.trackRect;
+      const width = activeMetrics.width;
+      const minLeft = 2;
+      const maxLeft = Math.max(minLeft, trackRect.width - width - 2);
+      const rawLeft = clientX - trackRect.left - width / 2;
+      const clampedLeft = clamp(rawLeft, minLeft, maxLeft);
+
+      const speed = Math.min(1.4, Math.abs(velocityX));
+      const stretchX = motionAllowed() ? 1 + speed * 0.14 : 1;
+      const scaleY = motionAllowed() ? 1 - speed * 0.05 : 1;
+
+      pill.classList.remove('no-transition');
+      pill.classList.add('is-dragging');
+      pill.style.width = `${width.toFixed(1)}px`;
+      pill.style.transform = `translate3d(${clampedLeft.toFixed(1)}px, 0, 0) scale(${stretchX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+
+      const nearest = getNearestTabByClientX(clientX);
+      clearDragHighlight();
+      const targetBtn = getTabButton(nearest);
+      if (targetBtn) targetBtn.classList.add('is-drag-target');
+
+      if (nearest !== drag.hoverTab) {
+        drag.hoverTab = nearest;
+        bridge.hapticSelection();
+        switchTab(nearest, { skipPill: true });
+      }
+    }
+
+    function finishPointer(event, canceled) {
+      if (drag.pointerId === null || (event && event.pointerId !== drag.pointerId)) return;
+      if (drag.holdTimer) {
+        clearTimeout(drag.holdTimer);
+        drag.holdTimer = null;
+      }
+
+      const wasDragging = drag.isDragging;
+      const pointerId = drag.pointerId;
+      const clientX = event && typeof event.clientX === 'number' ? event.clientX : drag.lastX;
+
+      drag.pointerId = null;
+      drag.isDragging = false;
+      clearDragHighlight();
+
+      try {
+        if (track.hasPointerCapture(pointerId)) {
+          track.releasePointerCapture(pointerId);
+        }
+      } catch (_err) {
+        // Ignore
+      }
+
+      if (canceled) {
+        positionSliderPill(state.activeTab, false);
+        return;
+      }
+
+      const targetTab = getNearestTabByClientX(clientX);
+      if (targetTab !== state.activeTab) {
+        bridge.hapticSelection();
+        switchTab(targetTab, { skipPill: false });
+      } else {
+        if (!wasDragging) bridge.hapticLight();
+        positionSliderPill(state.activeTab, false);
+      }
+    }
+
+    track.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (drag.pointerId !== null) return;
+
+      drag.pointerId = event.pointerId;
+      drag.startX = event.clientX;
+      drag.lastX = event.clientX;
+      drag.lastTime = performance.now();
+      drag.isDragging = false;
+      drag.hoverTab = state.activeTab;
+
+      try {
+        track.setPointerCapture(event.pointerId);
+      } catch (_err) {
+        // Ignore
+      }
+
+      drag.holdTimer = setTimeout(() => {
+        if (drag.pointerId !== event.pointerId) return;
+        drag.isDragging = true;
+        bridge.hapticLight();
+        activateDragVisual(drag.lastX, 0.25);
+      }, 135);
+    });
+
+    track.addEventListener('pointermove', (event) => {
+      if (drag.pointerId === null || event.pointerId !== drag.pointerId) return;
+      const now = performance.now();
+      const dxTotal = event.clientX - drag.startX;
+      const dt = Math.max(8, now - drag.lastTime);
+      const vx = (event.clientX - drag.lastX) / dt;
+
+      if (!drag.isDragging && Math.abs(dxTotal) > 6) {
+        if (drag.holdTimer) {
+          clearTimeout(drag.holdTimer);
+          drag.holdTimer = null;
+        }
+        drag.isDragging = true;
+        bridge.hapticLight();
+      }
+
+      if (drag.isDragging) {
+        activateDragVisual(event.clientX, vx);
+      }
+
+      drag.lastX = event.clientX;
+      drag.lastTime = now;
+    });
+
+    track.addEventListener('pointerup', (event) => finishPointer(event, false));
+    track.addEventListener('pointercancel', (event) => finishPointer(event, true));
+    track.addEventListener('lostpointercapture', (event) => finishPointer(event, true));
+
+    window.addEventListener('resize', () => {
+      requestAnimationFrame(() => positionSliderPill(state.activeTab, true));
+    });
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => positionSliderPill(state.activeTab, true), 120);
+    });
+  }
+
+  /* Emoji Bottom Sheet (Opens from bottom & pulls down to dismiss) */
+  function openEmojiSheet() {
+    closeAllDropdowns();
+    setStartMenuOpen(false);
+    const sheet = $('emoji-sheet');
+    const backdrop = $('emoji-sheet-backdrop');
+    if (!sheet || !backdrop) return;
+    state.sheetOpen = true;
+    sheet.classList.remove('is-dragging');
+    sheet.style.transform = '';
+    backdrop.classList.add('open');
+    sheet.classList.add('open');
+    bridge.hapticLight();
+  }
+
+  function closeEmojiSheet() {
+    const sheet = $('emoji-sheet');
+    const backdrop = $('emoji-sheet-backdrop');
+    if (!sheet || !backdrop) return;
+    state.sheetOpen = false;
+    closeAllDropdowns();
+    sheet.classList.remove('is-dragging', 'open');
+    sheet.style.transform = '';
+    backdrop.classList.remove('open');
+  }
+
+  function initEmojiSheetDrag() {
+    const zone = $('emoji-sheet-drag-zone');
+    const sheet = $('emoji-sheet');
+    if (!zone || !sheet) return;
+
+    const drag = { pointerId: null, startY: 0, lastY: 0, lastTime: 0, velocityY: 0 };
+
+    function endDrag(event, canceled) {
+      if (drag.pointerId === null || (event && event.pointerId !== drag.pointerId)) return;
+      const pointerId = drag.pointerId;
+      const dy = Math.max(0, (event ? event.clientY : drag.lastY) - drag.startY);
+      const vy = drag.velocityY;
+      drag.pointerId = null;
+
+      try {
+        if (zone.hasPointerCapture(pointerId)) {
+          zone.releasePointerCapture(pointerId);
+        }
+      } catch (_err) {
+        // Ignore
+      }
+
+      sheet.classList.remove('is-dragging');
+      sheet.style.transform = '';
+
+      if (!canceled && (dy > 85 || vy > 0.48)) {
+        closeEmojiSheet();
+        bridge.hapticLight();
+      }
+    }
+
+    zone.addEventListener('pointerdown', (event) => {
+      if (event.target.closest('#btn-sheet-close')) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      drag.pointerId = event.pointerId;
+      drag.startY = event.clientY;
+      drag.lastY = event.clientY;
+      drag.lastTime = performance.now();
+      drag.velocityY = 0;
+      sheet.classList.add('is-dragging');
+      try {
+        zone.setPointerCapture(event.pointerId);
+      } catch (_err) {
+        // Ignore
+      }
+    });
+
+    zone.addEventListener('pointermove', (event) => {
+      if (drag.pointerId === null || event.pointerId !== drag.pointerId) return;
+      const now = performance.now();
+      const dy = Math.max(0, event.clientY - drag.startY);
+      const dt = Math.max(8, now - drag.lastTime);
+      drag.velocityY = (event.clientY - drag.lastY) / dt;
+      drag.lastY = event.clientY;
+      drag.lastTime = now;
+      sheet.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+    });
+
+    zone.addEventListener('pointerup', (event) => endDrag(event, false));
+    zone.addEventListener('pointercancel', (event) => endDrag(event, true));
+    zone.addEventListener('lostpointercapture', (event) => endDrag(event, true));
   }
 
   function setStartMenuOpen(open) {
@@ -643,11 +1022,12 @@
 
   function openAboutModal() {
     setStartMenuOpen(false);
+    closeEmojiSheet();
     openModal({
       title: t('aboutTitle'),
       htmlContent: `
         <div style="text-align:center;">
-          <img src="./icons/icon.svg" alt="Emoji Cipher" width="56" height="56" style="margin-bottom:4px;">
+          <img src="./icons/emoji-cipher-icon.jpg" alt="Emoji Cipher" width="64" height="64" style="border-radius:14px;margin-bottom:6px;border:1px solid rgba(255,255,255,0.65);box-shadow:0 4px 12px rgba(0,0,0,0.3);">
           <div style="font-weight:700;font-size:0.95rem;">Emoji Cipher</div>
           <div style="font-size:0.75rem;color:var(--client-muted);">${escapeHtml(t('aboutVersion'))}</div>
         </div>
@@ -685,6 +1065,7 @@
       onConfirm: () => {
         state.history = [];
         state.revealedIds.clear();
+        state.removingIds.clear();
         saveHistory();
         renderHistory();
         showToast(t('toastHistoryCleared'));
@@ -694,6 +1075,7 @@
 
   function promptWipeAllData() {
     setStartMenuOpen(false);
+    closeEmojiSheet();
     openModal({
       title: t('settingsWipeTitle'),
       htmlContent: `<p>${escapeHtml(t('settingsWipeBody'))}</p>`,
@@ -708,6 +1090,7 @@
         }
         state.history = [];
         state.revealedIds.clear();
+        state.removingIds.clear();
         state.settings = Object.assign({}, DEFAULT_SETTINGS);
         state.lastEncoded = null;
         state.lastDecoded = null;
@@ -716,7 +1099,7 @@
         $('custom-carrier-input').value = '';
         updateSelectedCarrier('🔐');
         updateLiveCounters();
-        renderDecodeResult(null);
+        renderDecodeResult(null, false);
         applyThemeAndDirection();
         applyTranslations();
         showToast(t('toastDataReset'));
@@ -725,9 +1108,8 @@
   }
 
   function bindEvents() {
-    document.querySelectorAll('.task-btn').forEach((btn) => {
-      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
-    });
+    initTaskbarSlider();
+    initEmojiSheetDrag();
 
     $('btn-caption-theme').addEventListener('click', toggleThemeQuick);
     $('btn-caption-about').addEventListener('click', openAboutModal);
@@ -735,8 +1117,10 @@
     $('btn-start-orb').addEventListener('click', (event) => {
       event.stopPropagation();
       closeAllDropdowns();
+      closeEmojiSheet();
       const isOpen = $('aero-start-menu').classList.contains('open');
       setStartMenuOpen(!isOpen);
+      bridge.hapticLight();
     });
     $('start-menu-backdrop').addEventListener('click', () => setStartMenuOpen(false));
     document.querySelectorAll('[data-start-nav]').forEach((btn) => {
@@ -753,6 +1137,10 @@
     $('start-action-about').addEventListener('click', openAboutModal);
     $('start-action-wipe').addEventListener('click', promptWipeAllData);
 
+    $('btn-open-emoji-sheet').addEventListener('click', openEmojiSheet);
+    $('btn-sheet-close').addEventListener('click', closeEmojiSheet);
+    $('emoji-sheet-backdrop').addEventListener('click', closeEmojiSheet);
+
     $('btn-modal-x').addEventListener('click', closeModal);
     $('aero-modal-backdrop').addEventListener('click', (event) => {
       if (event.target === $('aero-modal-backdrop')) closeModal();
@@ -764,6 +1152,13 @@
         updateSelectedCarrier(event.target.value);
       }
     });
+    $('quick-emoji-row').addEventListener('click', (event) => {
+      const btn = event.target.closest('.quick-emoji-btn');
+      if (!btn) return;
+      $('custom-carrier-input').value = '';
+      updateSelectedCarrier(btn.getAttribute('data-emoji'));
+      bridge.hapticSelection();
+    });
     $('emoji-search').addEventListener('input', (event) => {
       state.emojiSearch = event.target.value || '';
       renderEmojiGrid();
@@ -773,12 +1168,15 @@
       if (!cell) return;
       $('custom-carrier-input').value = '';
       updateSelectedCarrier(cell.getAttribute('data-emoji'));
+      bridge.hapticSelection();
+      closeEmojiSheet();
     });
 
     $('btn-generate').addEventListener('click', handleGenerate);
     $('btn-encode-copy').addEventListener('click', async () => {
       if (!state.lastEncoded || !state.lastEncoded.encoded) return;
       const ok = await bridge.copyText(state.lastEncoded.encoded);
+      if (ok) bridge.hapticLight();
       showToast(ok ? t('toastCopied') : t('toastCopyFail'));
     });
     $('btn-encode-share').addEventListener('click', async () => {
@@ -813,11 +1211,12 @@
     $('btn-decode-clear').addEventListener('click', () => {
       $('decode-input').value = '';
       state.lastDecoded = null;
-      renderDecodeResult(null);
+      renderDecodeResult(null, false);
     });
     $('btn-decode-copy').addEventListener('click', async () => {
       if (!state.lastDecoded || !state.lastDecoded.message) return;
       const ok = await bridge.copyText(state.lastDecoded.message);
+      if (ok) bridge.hapticLight();
       showToast(ok ? t('toastCopiedPlain') : t('toastCopyFail'));
     });
 
@@ -846,16 +1245,36 @@
       } else if (action === 'copy-item') {
         const valueToCopy = item.type === 'encode' ? item.encodedValue : item.secret;
         const ok = await bridge.copyText(valueToCopy || '');
+        if (ok) bridge.hapticLight();
         showToast(ok ? (item.type === 'encode' ? t('toastCopied') : t('toastCopiedPlain')) : t('toastCopyFail'));
       } else if (action === 'delete-item') {
-        state.history = state.history.filter((entry) => entry.id !== id);
-        state.revealedIds.delete(id);
-        saveHistory();
-        renderHistory();
-        showToast(t('toastDeleted'));
+        if (state.removingIds.has(id)) return;
+        state.removingIds.add(id);
+        bridge.hapticLight();
+        const finalize = () => {
+          state.history = state.history.filter((entry) => entry.id !== id);
+          state.revealedIds.delete(id);
+          state.removingIds.delete(id);
+          saveHistory();
+          renderHistory();
+          showToast(t('toastDeleted'));
+        };
+        if (motionAllowed()) {
+          card.classList.add('is-removing');
+          setTimeout(finalize, 235);
+        } else {
+          finalize();
+        }
       }
     });
 
+    $('toggle-animations').addEventListener('click', () => {
+      state.settings.animationsEnabled = !state.settings.animationsEnabled;
+      saveSettings();
+      applyThemeAndDirection();
+      renderPrivacySwitches();
+      bridge.hapticSelection();
+    });
     $('toggle-save-history').addEventListener('click', () => {
       state.settings.saveHistory = !state.settings.saveHistory;
       saveSettings();
@@ -878,11 +1297,20 @@
       if (event.key === 'Escape') {
         closeAllDropdowns();
         setStartMenuOpen(false);
+        closeEmojiSheet();
         closeModal();
       }
     });
 
+    if (reducedMotionMQ && typeof reducedMotionMQ.addEventListener === 'function') {
+      reducedMotionMQ.addEventListener('change', applyThemeAndDirection);
+    }
+
     bridge.registerBackButton(() => {
+      if (state.sheetOpen) {
+        closeEmojiSheet();
+        return true;
+      }
       if ($('aero-start-menu').classList.contains('open')) {
         setStartMenuOpen(false);
         return true;
@@ -908,7 +1336,7 @@
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {
-          // Offline fallback still works inside WebView
+          // Offline assets stay available locally
         });
       });
     }
@@ -921,12 +1349,13 @@
     updateLiveCounters();
     bindEvents();
     registerServiceWorker();
+    requestAnimationFrame(() => positionSliderPill(state.activeTab, true));
 
     setTimeout(() => {
       const splash = $('aero-splash');
       if (splash) splash.classList.add('fade-out');
       bridge.hideSplash();
-    }, 950);
+    }, 900);
   }
 
   if (document.readyState === 'loading') {

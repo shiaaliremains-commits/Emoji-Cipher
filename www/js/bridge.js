@@ -123,6 +123,77 @@
     return { ok: copied, method: 'copy_fallback' };
   }
 
+  async function hapticLight() {
+    if (isNative()) {
+      const Haptics = getPlugin('Haptics');
+      if (Haptics && typeof Haptics.impact === 'function') {
+        try {
+          await Haptics.impact({ style: 'LIGHT' });
+          return;
+        } catch (_err) {
+          // Ignore
+        }
+      }
+    }
+    if (navigator.vibrate) {
+      try {
+        navigator.vibrate(8);
+      } catch (_err) {
+        // Ignore
+      }
+    }
+  }
+
+  async function hapticSelection() {
+    if (isNative()) {
+      const Haptics = getPlugin('Haptics');
+      if (Haptics && typeof Haptics.selectionChanged === 'function') {
+        try {
+          await Haptics.selectionChanged();
+          return;
+        } catch (_err) {
+          // Ignore
+        }
+      }
+      if (Haptics && typeof Haptics.impact === 'function') {
+        try {
+          await Haptics.impact({ style: 'LIGHT' });
+          return;
+        } catch (_err) {
+          // Ignore
+        }
+      }
+    }
+    if (navigator.vibrate) {
+      try {
+        navigator.vibrate(6);
+      } catch (_err) {
+        // Ignore
+      }
+    }
+  }
+
+  async function hapticSuccess() {
+    if (isNative()) {
+      const Haptics = getPlugin('Haptics');
+      if (Haptics && typeof Haptics.notification === 'function') {
+        try {
+          await Haptics.notification({ type: 'SUCCESS' });
+          return;
+        } catch (_err) {
+          // Ignore
+        }
+      }
+    }
+    if (navigator.vibrate) {
+      try {
+        navigator.vibrate(12);
+      } catch (_err) {
+        // Ignore
+      }
+    }
+  }
+
   async function syncStatusBar(theme, tintHex) {
     if (!isNative()) return;
     const StatusBar = getPlugin('StatusBar');
@@ -146,7 +217,7 @@
     const SplashScreen = getPlugin('SplashScreen');
     if (SplashScreen && typeof SplashScreen.hide === 'function') {
       try {
-        await SplashScreen.hide({ fadeOutDuration: 320 });
+        await SplashScreen.hide({ fadeOutDuration: 300 });
       } catch (_err) {
         // Ignore
       }
@@ -171,6 +242,9 @@
     copyText,
     readClipboardText,
     shareText,
+    hapticLight,
+    hapticSelection,
+    hapticSuccess,
     syncStatusBar,
     hideSplash,
     registerBackButton

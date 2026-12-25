@@ -1,6 +1,6 @@
 {
   "name": "emoji-cipher",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Offline Emoji Cipher using Unicode Variation Selectors with Windows 7 Aero Glass mobile UI",
   "private": true,
   "scripts": {
@@ -14,6 +14,7 @@
     "@capacitor/cli": "^7.0.0",
     "@capacitor/clipboard": "^7.0.0",
     "@capacitor/core": "^7.0.0",
+    "@capacitor/haptics": "^7.0.0",
     "@capacitor/share": "^7.0.0",
     "@capacitor/splash-screen": "^7.0.0",
     "@capacitor/status-bar": "^7.0.0"

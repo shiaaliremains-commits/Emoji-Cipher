@@ -8,7 +8,8 @@ const rootDir = process.cwd();
 const resDir = path.join(rootDir, 'android', 'app', 'src', 'main', 'res');
 const valuesDir = path.join(resDir, 'values');
 const anyDpiDir = path.join(resDir, 'mipmap-anydpi-v26');
-const customIconPath = path.join(rootDir, 'resources', 'icon.png');
+const bgPngCheck = path.join(resDir, 'mipmap-mdpi', 'ic_launcher_background.png');
+const fgPngCheck = path.join(resDir, 'mipmap-mdpi', 'ic_launcher_foreground.png');
 
 function ensureDir(dirPath) {
   if (!fs.existsSync(dirPath)) {
@@ -79,7 +80,6 @@ function patchColorsXml() {
   }
 
   let xml = fs.readFileSync(colorsPath, 'utf8');
-  // Remove ic_launcher_background from colors.xml to avoid duplicate with ic_launcher_background.xml
   xml = xml.replace(/[ \t]*<color name="ic_launcher_background">[\s\S]*?<\/color>[ \t]*\r?\n?/g, '');
 
   for (const [name, hex] of defaults) {
@@ -99,7 +99,7 @@ function patchLauncherBackgroundXml() {
   const bgXml = [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<resources>',
-    '    <color name="ic_launcher_background">#0e4d92</color>',
+    '    <color name="ic_launcher_background">#06438e</color>',
     '</resources>',
     ''
   ].join('\n');
@@ -107,13 +107,17 @@ function patchLauncherBackgroundXml() {
 }
 
 function patchAdaptiveIcons() {
-  if (!fs.existsSync(customIconPath)) return;
+  if (!fs.existsSync(fgPngCheck)) return;
 
   ensureDir(anyDpiDir);
+  const bgRef = fs.existsSync(bgPngCheck)
+    ? '@mipmap/ic_launcher_background'
+    : '@color/ic_launcher_background';
+
   const adaptiveXml = [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">',
-    '    <background android:drawable="@color/ic_launcher_background"/>',
+    `    <background android:drawable="${bgRef}"/>`,
     '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>',
     '</adaptive-icon>',
     ''
@@ -128,7 +132,7 @@ if (fs.existsSync(path.join(rootDir, 'android'))) {
   patchColorsXml();
   patchLauncherBackgroundXml();
   patchAdaptiveIcons();
-  console.log('Android XML resources patched cleanly for Emoji Cipher.');
+  console.log('Android XML resources & adaptive icon config patched.');
 } else {
   console.log('Android directory not found; skipping patch.');
 }

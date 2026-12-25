@@ -37,25 +37,70 @@ jobs:
             npx cap add android
           fi
 
-      - name: Generate uncropped icons from resources/icon.png if present
+      - name: Generate Android Launcher, Adaptive & Splash icons
         run: |
-          if [ -f "resources/icon.png" ]; then
+          SRC_ICON=""
+          for CAND in resources/emoji-cipher-icon.png resources/emoji-cipher-icon.jpg resources/icon.png resources/icon.jpg; do
+            if [ -f "$CAND" ]; then
+              SRC_ICON="$CAND"
+              break
+            fi
+          done
+          if [ -n "$SRC_ICON" ]; then
             IM_CMD="$(command -v magick || command -v convert || true)"
             if [ -z "$IM_CMD" ]; then
               sudo apt-get update
               sudo apt-get install -y imagemagick
               IM_CMD="$(command -v magick || command -v convert)"
             fi
+            echo "Generating icons from $SRC_ICON using $IM_CMD"
             RES_DIR="android/app/src/main/res"
-            for SPEC in "mdpi:48:108:74" "hdpi:72:162:110" "xhdpi:96:216:146" "xxhdpi:144:324:220" "xxxhdpi:192:432:292"; do
+            for SPEC in "mdpi:48:108:90" "hdpi:72:162:136" "xhdpi:96:216:182" "xxhdpi:144:324:272" "xxxhdpi:192:432:364"; do
               DENSITY="$(echo "$SPEC" | cut -d: -f1)"
               ICON_SZ="$(echo "$SPEC" | cut -d: -f2)"
               FG_SZ="$(echo "$SPEC" | cut -d: -f3)"
               INNER_SZ="$(echo "$SPEC" | cut -d: -f4)"
+              HALF="$((ICON_SZ / 2))"
+              MAX_I="$((INNER_SZ - 1))"
+              RAD="$((INNER_SZ / 4))"
               mkdir -p "${RES_DIR}/mipmap-${DENSITY}"
-              "$IM_CMD" resources/icon.png -auto-orient -resize "${ICON_SZ}x${ICON_SZ}" -background none -gravity center -extent "${ICON_SZ}x${ICON_SZ}" "${RES_DIR}/mipmap-${DENSITY}/ic_launcher.png"
-              "$IM_CMD" resources/icon.png -auto-orient -resize "${ICON_SZ}x${ICON_SZ}" -background none -gravity center -extent "${ICON_SZ}x${ICON_SZ}" "${RES_DIR}/mipmap-${DENSITY}/ic_launcher_round.png"
-              "$IM_CMD" resources/icon.png -auto-orient -resize "${INNER_SZ}x${INNER_SZ}" -background none -gravity center -extent "${FG_SZ}x${FG_SZ}" "${RES_DIR}/mipmap-${DENSITY}/ic_launcher_foreground.png"
+
+              "$IM_CMD" "$SRC_ICON" -auto-orient -resize "${ICON_SZ}x${ICON_SZ}^" -gravity center -extent "${ICON_SZ}x${ICON_SZ}" "${RES_DIR}/mipmap-${DENSITY}/ic_launcher.png"
+
+              "$IM_CMD" "$SRC_ICON" -auto-orient -resize "${ICON_SZ}x${ICON_SZ}^" -gravity center -extent "${ICON_SZ}x${ICON_SZ}" \
+                \( +clone -fill black -colorize 100 -fill white -draw "circle ${HALF},${HALF} ${HALF},0" \) \
+                -alpha off -compose CopyOpacity -composite "${RES_DIR}/mipmap-${DENSITY}/ic_launcher_round.png"
+
+              "$IM_CMD" "$SRC_ICON" -auto-orient -resize "${FG_SZ}x${FG_SZ}^" -gravity center -extent "${FG_SZ}x${FG_SZ}" \
+                -blur 0x16 "${RES_DIR}/mipmap-${DENSITY}/ic_launcher_background.png"
+
+              "$IM_CMD" "$SRC_ICON" -auto-orient -resize "${INNER_SZ}x${INNER_SZ}^" -gravity center -extent "${INNER_SZ}x${INNER_SZ}" \
+                \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 ${MAX_I},${MAX_I} ${RAD},${RAD}" -blur 0x2 \) \
+                -alpha off -compose CopyOpacity -composite \
+                -background none -gravity center -extent "${FG_SZ}x${FG_SZ}" \
+                "${RES_DIR}/mipmap-${DENSITY}/ic_launcher_foreground.png"
+            done
+
+            mkdir -p "${RES_DIR}/drawable"
+            "$IM_CMD" -size 1080x1920 radial-gradient:#187bd6-#05306b \
+              \( "$SRC_ICON" -auto-orient -resize 380x380^ -gravity center -extent 380x380 \
+                \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 379,379 92,92" \) \
+                -alpha off -compose CopyOpacity -composite \) \
+              -gravity center -composite "${RES_DIR}/drawable/splash.png"
+
+            for SPL in "${RES_DIR}"/drawable-*/splash.png; do
+              if [ -f "$SPL" ]; then
+                W_H="$("$IM_CMD" identify -format "%wx%h" "$SPL")"
+                MIN_D="$(echo "$W_H" | awk -Fx '{print ($1<$2?$1:$2)}')"
+                ICON_D="$((MIN_D * 38 / 100))"
+                R_D="$((ICON_D / 4))"
+                MAX_D="$((ICON_D - 1))"
+                "$IM_CMD" -size "$W_H" radial-gradient:#187bd6-#05306b \
+                  \( "$SRC_ICON" -auto-orient -resize "${ICON_D}x${ICON_D}^" -gravity center -extent "${ICON_D}x${ICON_D}" \
+                    \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 ${MAX_D},${MAX_D} ${R_D},${R_D}" \) \
+                    -alpha off -compose CopyOpacity -composite \) \
+                  -gravity center -composite "$SPL"
+              fi
             done
           fi
 
