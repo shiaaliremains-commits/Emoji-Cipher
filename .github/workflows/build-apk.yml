@@ -13,124 +13,38 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Verify JS syntax and codec tests
-        run: |
-          npm run check
-          npm run test:codec
-
-      - name: Ensure Android platform exists
-        run: |
+      - run: npm install
+      - run: npm run check && npm run test:codec
+      - run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
-
-      - name: Generate Android Launcher, Adaptive & Splash icons
+      - name: Generate verified Android icons via Pillow
         run: |
-          SRC_ICON=""
-          for CAND in resources/emoji-cipher-icon.png resources/emoji-cipher-icon.jpg resources/icon.png resources/icon.jpg; do
-            if [ -f "$CAND" ]; then
-              SRC_ICON="$CAND"
-              break
-            fi
-          done
-          if [ -n "$SRC_ICON" ]; then
-            IM_CMD="$(command -v magick || command -v convert || true)"
-            if [ -z "$IM_CMD" ]; then
-              sudo apt-get update
-              sudo apt-get install -y imagemagick
-              IM_CMD="$(command -v magick || command -v convert)"
-            fi
-            echo "Generating icons from $SRC_ICON using $IM_CMD"
-            RES_DIR="android/app/src/main/res"
-            for SPEC in "mdpi:48:108:90" "hdpi:72:162:136" "xhdpi:96:216:182" "xxhdpi:144:324:272" "xxxhdpi:192:432:364"; do
-              DENSITY="$(echo "$SPEC" | cut -d: -f1)"
-              ICON_SZ="$(echo "$SPEC" | cut -d: -f2)"
-              FG_SZ="$(echo "$SPEC" | cut -d: -f3)"
-              INNER_SZ="$(echo "$SPEC" | cut -d: -f4)"
-              HALF="$((ICON_SZ / 2))"
-              MAX_I="$((INNER_SZ - 1))"
-              RAD="$((INNER_SZ / 4))"
-              mkdir -p "${RES_DIR}/mipmap-${DENSITY}"
-
-              "$IM_CMD" "$SRC_ICON" -auto-orient -strip -resize "${ICON_SZ}x${ICON_SZ}^" -gravity center -extent "${ICON_SZ}x${ICON_SZ}" "PNG32:${RES_DIR}/mipmap-${DENSITY}/ic_launcher.png"
-
-              "$IM_CMD" "$SRC_ICON" -auto-orient -strip -resize "${ICON_SZ}x${ICON_SZ}^" -gravity center -extent "${ICON_SZ}x${ICON_SZ}" \
-                \( +clone -fill black -colorize 100 -fill white -draw "circle ${HALF},${HALF} ${HALF},0" \) \
-                -alpha off -compose CopyOpacity -composite "PNG32:${RES_DIR}/mipmap-${DENSITY}/ic_launcher_round.png"
-
-              "$IM_CMD" "$SRC_ICON" -auto-orient -strip -resize "${FG_SZ}x${FG_SZ}^" -gravity center -extent "${FG_SZ}x${FG_SZ}" \
-                -blur 0x16 "PNG32:${RES_DIR}/mipmap-${DENSITY}/ic_launcher_background.png"
-
-              "$IM_CMD" "$SRC_ICON" -auto-orient -strip -resize "${INNER_SZ}x${INNER_SZ}^" -gravity center -extent "${INNER_SZ}x${INNER_SZ}" \
-                \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 ${MAX_I},${MAX_I} ${RAD},${RAD}" -blur 0x2 \) \
-                -alpha off -compose CopyOpacity -composite \
-                -background none -gravity center -extent "${FG_SZ}x${FG_SZ}" \
-                "PNG32:${RES_DIR}/mipmap-${DENSITY}/ic_launcher_foreground.png"
-            done
-
-            mkdir -p "${RES_DIR}/drawable"
-            "$IM_CMD" -size 1080x1920 radial-gradient:#187bd6-#05306b \
-              \( "$SRC_ICON" -auto-orient -strip -resize 380x380^ -gravity center -extent 380x380 \
-                \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 379,379 92,92" \) \
-                -alpha off -compose CopyOpacity -composite \) \
-              -gravity center -composite "PNG32:${RES_DIR}/drawable/splash.png"
-
-            for SPL in "${RES_DIR}"/drawable-*/splash.png; do
-              if [ -f "$SPL" ]; then
-                if [ "$(basename "$IM_CMD")" = "magick" ]; then
-                  W_H="$(magick identify -format "%wx%h" "$SPL")"
-                else
-                  W_H="$(identify -format "%wx%h" "$SPL")"
-                fi
-                MIN_D="$(echo "$W_H" | awk -Fx '{print ($1<$2?$1:$2)}')"
-                ICON_D="$((MIN_D * 38 / 100))"
-                R_D="$((ICON_D / 4))"
-                MAX_D="$((ICON_D - 1))"
-                "$IM_CMD" -size "$W_H" radial-gradient:#187bd6-#05306b \
-                  \( "$SRC_ICON" -auto-orient -strip -resize "${ICON_D}x${ICON_D}^" -gravity center -extent "${ICON_D}x${ICON_D}" \
-                    \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 ${MAX_D},${MAX_D} ${R_D},${R_D}" \) \
-                    -alpha off -compose CopyOpacity -composite \) \
-                  -gravity center -composite "PNG32:${SPL}"
-              fi
-            done
+          if ! python3 -c "import PIL" >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y python3-pil
           fi
-
-      - name: Patch Android XML resources
-        run: node scripts/patch-android.js
-
-      - name: Sync Capacitor Android
-        run: npx cap sync android
-
-      - name: Build Debug APK
-        working-directory: android
+          python3 scripts/generate-icons.py
+      - run: node scripts/patch-android.js
+      - run: npx cap sync android
+      - working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-
-      - name: Prepare APK output
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Emoji-Cipher.apk
-
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Emoji-Cipher.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Emoji-Cipher-apk
           path: Emoji-Cipher.apk
           retention-days: 30
-
-      - name: Publish latest GitHub Release
-        env:
+      - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view latest >/dev/null 2>&1; then

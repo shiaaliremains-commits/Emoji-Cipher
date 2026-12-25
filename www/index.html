@@ -1,475 +1,276 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#0e4d92">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Emoji Cipher — Aero Glass</title>
+  <meta name="theme-color" content="#0c4789">
+  <title>Emoji Cipher</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/jpeg" href="./icons/emoji-cipher-icon.jpg">
   <link rel="stylesheet" href="./css/aero.css">
 </head>
-<body data-theme="light" data-tint="blue" data-animations="on">
+<body data-theme="light" data-tint="blue">
 
-  <div id="aero-splash" class="aero-splash" role="status" aria-live="polite">
-    <div class="splash-card">
-      <div class="splash-orb">
-        <img src="./icons/emoji-cipher-icon.jpg" alt="Emoji Cipher">
-      </div>
-      <h1 class="splash-title">Emoji Cipher</h1>
-      <p class="splash-sub" data-i18n="splashStatus">جاري تشغيل البيئة المحلية الآمنة...</p>
-      <div class="splash-bar" aria-hidden="true">
-        <div class="splash-bar-fill"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="aero-desktop">
-    <div class="wallpaper-ribbons" aria-hidden="true">
-      <svg viewBox="0 0 1000 1600" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="rib1" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#c9f2ff" stop-opacity="0.58"/>
-            <stop offset="50%" stop-color="#48b7ff" stop-opacity="0.16"/>
-            <stop offset="100%" stop-color="#196fd1" stop-opacity="0"/>
-          </linearGradient>
-          <linearGradient id="rib2" x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
-            <stop offset="45%" stop-color="#7fe2dc" stop-opacity="0.18"/>
-            <stop offset="100%" stop-color="#0b468c" stop-opacity="0"/>
-          </linearGradient>
-          <radialGradient id="flare" cx="50%" cy="22%" r="38%">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.62"/>
-            <stop offset="45%" stop-color="#7cd4ff" stop-opacity="0.22"/>
-            <stop offset="100%" stop-color="#7cd4ff" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <ellipse cx="500" cy="300" rx="520" ry="380" fill="url(#flare)"/>
-        <path d="M-80 280 C240 120, 480 460, 1080 210 L1080 390 C460 640, 220 310, -80 480 Z" fill="url(#rib1)"/>
-        <path d="M-60 920 C280 700, 620 1120, 1060 800 L1060 990 C610 1300, 240 900, -60 1140 Z" fill="url(#rib2)"/>
-        <path d="M-40 1240 C360 1050, 690 1360, 1060 1180 L1060 1320 C670 1490, 320 1210, -40 1380 Z" fill="url(#rib1)" opacity="0.7"/>
-        <circle cx="205" cy="480" r="14" fill="#d8f6ff" opacity="0.42"/>
-        <circle cx="790" cy="360" r="22" fill="#e8fbff" opacity="0.34"/>
-        <circle cx="670" cy="640" r="9" fill="#d8f6ff" opacity="0.5"/>
-        <circle cx="290" cy="1060" r="18" fill="#c7f8f5" opacity="0.3"/>
-      </svg>
-    </div>
-
-    <main class="window-stage">
-      <section class="aero-window" aria-label="Emoji Cipher Window">
-        <div id="window-sheen" class="window-sheen" aria-hidden="true"></div>
+  <div class="desktop">
+    <main class="stage">
+      <section class="aero-win" aria-label="Emoji Cipher">
+        <div id="win-sheen" class="sheen" aria-hidden="true"></div>
 
         <header class="titlebar">
-          <div class="titlebar-brand">
-            <img class="titlebar-logo" src="./icons/emoji-cipher-icon.jpg" alt="Emoji Cipher Logo">
-            <div class="titlebar-titles">
-              <div class="titlebar-name" data-i18n="appName">Emoji Cipher</div>
-              <div class="titlebar-view" id="titlebar-view-label" data-i18n="encodeWindowTitle">إخفاء رسالة داخل إيموجي — Encode</div>
-            </div>
+          <div class="brand">
+            <img class="brand-icon" src="./icons/emoji-cipher-icon.jpg" alt="Emoji Cipher">
+            <span class="brand-name">Emoji Cipher</span>
+            <span class="status-dot">Offline</span>
           </div>
-
-          <div class="caption-strip">
-            <button type="button" id="btn-caption-theme" class="caption-btn" aria-label="Toggle theme" data-i18n-title="btnThemeToggle">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="4"/>
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-              </svg>
+          <div class="win-ctrls">
+            <button type="button" id="btn-theme" class="win-ctrl" aria-label="Toggle theme" title="Theme">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg>
             </button>
-            <button type="button" id="btn-caption-about" class="caption-btn" aria-label="About" data-i18n-title="btnAbout">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"/>
-                <path d="M12 16v-4M12 8h.01"/>
-              </svg>
+            <button type="button" id="btn-info" class="win-ctrl" aria-label="About" title="About">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
             </button>
           </div>
         </header>
 
-        <div class="window-client" id="window-client">
+        <div class="client" id="client">
 
-          <section id="view-encode" class="view-panel active" role="tabpanel">
-            <div class="workspace-grid">
-              <div class="stack-col">
-                <div class="aero-group">
-                  <div class="group-header">
-                    <h2 class="group-title">
-                      <svg id="encode-lock-svg" class="aero-lock-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path class="lock-shackle-encode" d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                        <rect x="4" y="11" width="16" height="10" rx="2.5"/>
-                      </svg>
-                      <span data-i18n="encodeSecretLabel">الرسالة المخفية</span>
+          <!-- ENCODE -->
+          <section id="view-encode" class="panel active" role="tabpanel">
+            <div class="grid-2">
+              <div class="col">
+                <div class="card">
+                  <div class="card-head">
+                    <h2 class="card-title">
+                      <svg id="enc-lock" class="lock-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path class="shackle-enc" d="M7 11V7a5 5 0 0 1 10 0v4"/><rect x="4" y="11" width="16" height="10" rx="2.5"/></svg>
+                      Secret Message
                     </h2>
-                    <span class="group-hint" data-i18n="encodeSecretHint">يدعم العربية، الإنجليزية، وجميع لغات Unicode</span>
+                    <span class="meta-txt" id="enc-counter">0 chars · 0 bytes</span>
                   </div>
-                  <textarea id="encode-secret" class="aero-textarea" dir="auto" data-i18n-placeholder="encodeSecretPlaceholder" placeholder="اكتب الرسالة التي تريد إخفاءها داخل الإيموجي..."></textarea>
-                  <div class="stats-strip" style="justify-content:flex-start;">
-                    <span class="aero-pill"><span data-i18n="encodeStatChars">الأحرف</span>: <strong id="live-char-count">0</strong></span>
-                    <span class="aero-pill"><span data-i18n="encodeStatBytes">البايتات (UTF-8)</span>: <strong id="live-byte-count">0</strong></span>
-                  </div>
+                  <textarea id="enc-secret" class="textarea" dir="auto" placeholder="Type any text in English, Arabic, or Unicode..."></textarea>
                 </div>
 
-                <div class="aero-group">
-                  <div class="group-header">
-                    <h2 class="group-title">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
-                      <span data-i18n="encodeCarrierLabel">اختيار الإيموجي الحامل</span>
-                    </h2>
+                <div class="card">
+                  <div class="card-head">
+                    <h2 class="card-title">Carrier Emoji</h2>
+                    <button type="button" id="btn-browse" class="btn btn-sm">Browse</button>
                   </div>
-
-                  <div class="selected-carrier-bar">
-                    <span class="carrier-badge">
-                      <span data-i18n="encodeSelectedLabel">المختار:</span>
-                      <span id="selected-carrier-display" class="carrier-emoji-big">🔐</span>
-                    </span>
-                    <input type="text" id="custom-carrier-input" class="aero-input custom-emoji-input" maxlength="24" data-i18n-placeholder="encodeCustomPlaceholder" placeholder="أو الصق إيموجي مخصص...">
+                  <div class="carrier-row">
+                    <div id="carrier-cur" class="carrier-current" aria-label="Selected emoji">😏</div>
+                    <div id="quick-row" class="quick-row" aria-label="Quick emojis"></div>
                   </div>
-
-                  <div id="quick-emoji-row" class="quick-emoji-row" aria-label="Quick emojis"></div>
-
-                  <button type="button" id="btn-open-emoji-sheet" class="aero-btn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-                    <span data-i18n="btnOpenEmojiLibrary">مكتبة الإيموجي</span>
-                  </button>
                 </div>
               </div>
 
-              <div class="stack-col">
-                <div class="aero-group">
-                  <div class="group-header">
-                    <h2 class="group-title">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.2L12 16.6 5.7 21l2.3-7.2-6-4.4h7.6z"/></svg>
-                      <span data-i18n="encodePreviewTitle">معاينة النتيجة</span>
-                    </h2>
-                    <span id="encode-verified-badge" class="aero-pill aero-pill-ok hidden" data-i18n="encodeVerified">تم التحقق محلياً ✓</span>
+              <div class="col">
+                <div class="card">
+                  <div class="card-head">
+                    <h2 class="card-title">Result</h2>
+                    <span id="enc-ok" class="pill pill-ok hidden">Verified ✓</span>
                   </div>
-
-                  <div id="encode-preview-well" class="crystal-well">
-                    <div id="encode-output-emoji" class="output-emoji-display hidden"></div>
-                    <p id="encode-preview-empty" style="margin:0;color:var(--client-muted);font-size:0.84rem;" data-i18n="encodePreviewEmpty">
-                      اضغط على زر توليد (Generate) لإنشاء الإيموجي الحامل للرسالة المخفية.
-                    </p>
-                    <div id="encode-output-stats" class="stats-strip hidden">
-                      <span class="aero-pill"><span data-i18n="encodeStatBytes">البايتات (UTF-8)</span>: <strong id="out-byte-count">0</strong></span>
-                      <span class="aero-pill"><span data-i18n="encodeStatSelectors">رموز VS المخفية</span>: <strong id="out-vs-count">0</strong></span>
+                  <div class="out-box">
+                    <div id="out-emoji" class="out-emoji hidden"></div>
+                    <div id="out-empty" class="meta-txt">Tap Generate to hide your message inside the selected emoji.</div>
+                    <div id="out-pills" class="pills hidden">
+                      <span class="pill" id="out-bytes">0 bytes</span>
+                      <span class="pill" id="out-vs">0 VS</span>
                     </div>
                   </div>
-
-                  <div id="encode-large-warning" class="aero-banner aero-banner-warn hidden" data-i18n="encodeLargeWarn"></div>
-
+                  <button type="button" id="btn-generate" class="btn btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l2 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6z"/></svg>
+                    Generate
+                  </button>
                   <div class="btn-row">
-                    <button type="button" id="btn-generate" class="aero-btn aero-btn-primary">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1z"/></svg>
-                      <span data-i18n="btnGenerate">توليد (Generate)</span>
-                    </button>
-                  </div>
-
-                  <div class="btn-row">
-                    <button type="button" id="btn-encode-copy" class="aero-btn" disabled>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                      <span data-i18n="btnCopy">نسخ</span>
-                    </button>
-                    <button type="button" id="btn-encode-share" class="aero-btn" disabled>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
-                      <span data-i18n="btnShare">مشاركة</span>
-                    </button>
-                    <button type="button" id="btn-encode-clear" class="aero-btn">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-                      <span data-i18n="btnClear">مسح</span>
-                    </button>
+                    <button type="button" id="btn-enc-copy" class="btn" disabled>Copy</button>
+                    <button type="button" id="btn-enc-share" class="btn" disabled>Share</button>
+                    <button type="button" id="btn-enc-clear" class="btn">Clear</button>
                   </div>
                 </div>
-
-                <div class="aero-banner aero-banner-info" data-i18n="encodeNoticeShort"></div>
+                <p class="footnote">Steganography only — not encryption. Some chat apps strip hidden selectors.</p>
               </div>
             </div>
           </section>
 
-          <section id="view-decode" class="view-panel" role="tabpanel">
-            <div class="workspace-grid">
-              <div class="aero-group">
-                <div class="group-header">
-                  <h2 class="group-title">
-                    <svg id="decode-lock-svg" class="aero-lock-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path class="lock-shackle-decode" d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                      <rect x="4" y="11" width="16" height="10" rx="2.5"/>
-                    </svg>
-                    <span data-i18n="decodeInputLabel">الصق الإيموجي المشفر</span>
+          <!-- DECODE -->
+          <section id="view-decode" class="panel" role="tabpanel">
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-head">
+                  <h2 class="card-title">
+                    <svg id="dec-lock" class="lock-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path class="shackle-dec" d="M7 11V7a5 5 0 0 1 10 0v4"/><rect x="4" y="11" width="16" height="10" rx="2.5"/></svg>
+                    Encoded Emoji
                   </h2>
                 </div>
-
-                <textarea id="decode-input" class="aero-textarea" dir="auto" data-i18n-placeholder="decodeInputPlaceholder" placeholder="الصق هنا الإيموجي الذي يحتوي على رسالة مخفية..."></textarea>
-
-                <div class="btn-row">
-                  <button type="button" id="btn-decode-inspect" class="aero-btn aero-btn-success">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-                    <span data-i18n="btnInspect">فحص واستخراج</span>
-                  </button>
-                  <button type="button" id="btn-decode-paste" class="aero-btn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
-                    <span data-i18n="btnPaste">لصق</span>
-                  </button>
-                  <button type="button" id="btn-decode-clear" class="aero-btn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-                    <span data-i18n="btnClear">مسح</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="aero-group">
-                <div class="group-header">
-                  <h2 class="group-title">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
-                    <span data-i18n="decodeResultTitle">نتيجة الفحص</span>
-                  </h2>
-                </div>
-
-                <div id="decode-result-area">
-                  <div class="empty-state">
-                    <div class="empty-icon">🔍</div>
-                    <div data-i18n="decodeResultPlaceholder"></div>
-                  </div>
-                </div>
-
-                <div id="decode-copy-row" class="btn-row hidden">
-                  <button type="button" id="btn-decode-copy" class="aero-btn aero-btn-primary">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                    <span data-i18n="btnCopy">نسخ</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section id="view-history" class="view-panel" role="tabpanel">
-            <div class="aero-group">
-              <div class="group-header">
-                <h2 class="group-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
-                  <span data-i18n="historyWindowTitle">السجل المحلي — History</span>
-                </h2>
-                <span class="aero-pill"><span data-i18n="historyCountLabel">عدد العناصر:</span> <strong id="history-count">0</strong></span>
-              </div>
-
-              <div class="history-toolbar">
-                <div id="dropdown-history-filter" class="aero-dropdown"></div>
-                <input type="search" id="history-search" class="aero-input" data-i18n-placeholder="historySearchPlaceholder" placeholder="ابحث داخل السجل...">
-              </div>
-
-              <div class="btn-row">
-                <button type="button" id="btn-history-clear-all" class="aero-btn aero-btn-danger aero-btn-sm">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-                  <span data-i18n="btnClearAll">مسح السجل بالكامل</span>
+                <textarea id="dec-input" class="textarea" dir="auto" placeholder="Paste the emoji carrying a hidden message..."></textarea>
+                <button type="button" id="btn-decode" class="btn btn-success">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+                  Inspect &amp; Decode
                 </button>
-              </div>
-            </div>
-
-            <div id="history-list" class="history-list"></div>
-          </section>
-
-          <section id="view-settings" class="view-panel" role="tabpanel">
-            <div class="workspace-grid">
-              <div class="stack-col">
-                <div class="aero-group">
-                  <h2 class="group-title">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    <span data-i18n="settingsAppearanceTitle">المظهر والزجاج</span>
-                  </h2>
-
-                  <div class="setting-row">
-                    <div class="setting-info">
-                      <div class="setting-label" data-i18n="settingsThemeLabel">وضع الواجهة</div>
-                    </div>
-                    <div class="setting-dropdown-slot">
-                      <div id="dropdown-theme" class="aero-dropdown"></div>
-                    </div>
-                  </div>
-
-                  <div class="setting-row">
-                    <div class="setting-info">
-                      <div class="setting-label" data-i18n="settingsLangLabel">اللغة واتجاه الواجهة</div>
-                    </div>
-                    <div class="setting-dropdown-slot">
-                      <div id="dropdown-lang" class="aero-dropdown"></div>
-                    </div>
-                  </div>
-
-                  <div class="setting-row">
-                    <div class="setting-info">
-                      <div class="setting-label" data-i18n="settingsAnimations">تفعيل الأنيميشن والحركات</div>
-                      <div class="setting-desc" data-i18n="settingsAnimationsDesc">يحترم أيضاً إعداد تقليل الحركة في النظام.</div>
-                    </div>
-                    <button type="button" id="toggle-animations" class="aero-switch" role="switch" aria-checked="true" aria-label="Animations"></button>
-                  </div>
-
-                  <div style="padding-top:0.375rem;">
-                    <div class="setting-label" style="margin-bottom:0.5rem;" data-i18n="settingsTintLabel">لون نوافذ Aero</div>
-                    <div id="tint-swatches" class="swatch-grid"></div>
-                  </div>
-                </div>
-
-                <div class="aero-group">
-                  <h2 class="group-title">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span data-i18n="settingsPrivacyTitle">الخصوصية والتخزين المحلي</span>
-                  </h2>
-
-                  <div class="setting-row">
-                    <div class="setting-info">
-                      <div class="setting-label" data-i18n="settingsSaveHistory">حفظ العمليات في السجل المحلي</div>
-                      <div class="setting-desc" data-i18n="settingsSaveHistoryDesc"></div>
-                    </div>
-                    <button type="button" id="toggle-save-history" class="aero-switch" role="switch" aria-checked="true" aria-label="Save history"></button>
-                  </div>
-
-                  <div class="setting-row">
-                    <div class="setting-info">
-                      <div class="setting-label" data-i18n="settingsMaskHistory">إخفاء نصوص السجل مؤقتاً</div>
-                      <div class="setting-desc" data-i18n="settingsMaskHistoryDesc"></div>
-                    </div>
-                    <button type="button" id="toggle-mask-history" class="aero-switch" role="switch" aria-checked="false" aria-label="Mask history"></button>
-                  </div>
-
-                  <div class="btn-row" style="margin-top:0.25rem;">
-                    <button type="button" id="btn-wipe-data" class="aero-btn aero-btn-danger">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-                      <span data-i18n="settingsWipeBtn">مسح السجل وإعادة ضبط الإعدادات</span>
-                    </button>
-                  </div>
+                <div class="btn-row">
+                  <button type="button" id="btn-dec-paste" class="btn">Paste</button>
+                  <button type="button" id="btn-dec-clear" class="btn">Clear</button>
                 </div>
               </div>
 
-              <div class="aero-group">
-                <h2 class="group-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
-                  <span data-i18n="settingsSecurityTitle">توضيح أمني وتقني مهم</span>
-                </h2>
-                <div class="aero-banner aero-banner-warn" data-i18n="settingsSecurityP1"></div>
-                <div class="aero-banner aero-banner-info" data-i18n="settingsSecurityP2"></div>
-                <div class="aero-banner aero-banner-ok" data-i18n="settingsSecurityP3"></div>
-                <div class="stats-strip" style="justify-content:flex-start;">
-                  <span class="aero-pill aero-pill-ok" data-i18n="offlineBadge">محلي 100% دون إنترنت</span>
-                  <span class="aero-pill">Capacitor 7</span>
-                  <span class="aero-pill">v2.2.0</span>
+              <div class="card">
+                <div class="card-head">
+                  <h2 class="card-title">Extracted Message</h2>
                 </div>
+                <div id="dec-result"><div class="empty">Paste an emoji and tap Inspect &amp; Decode.</div></div>
+                <button type="button" id="btn-dec-copy" class="btn btn-primary hidden">Copy Message</button>
               </div>
             </div>
           </section>
 
+          <!-- HISTORY -->
+          <section id="view-history" class="panel" role="tabpanel">
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">History</h2>
+                <button type="button" id="btn-h-clear" class="btn btn-danger btn-sm" disabled>Clear All</button>
+              </div>
+              <div class="seg" id="h-seg">
+                <button type="button" class="seg-btn active" data-filter="all">All</button>
+                <button type="button" class="seg-btn" data-filter="encode">Encoded</button>
+                <button type="button" class="seg-btn" data-filter="decode">Decoded</button>
+              </div>
+              <input type="search" id="h-search" class="field" placeholder="Search saved entries...">
+            </div>
+            <div id="h-list" class="h-list"></div>
+          </section>
+
+          <!-- SETTINGS -->
+          <section id="view-settings" class="panel" role="tabpanel">
+            <div class="card">
+              <h2 class="card-title">Appearance</h2>
+              <div class="seg" id="theme-seg">
+                <button type="button" class="seg-btn active" data-theme-val="light">Classic Sky</button>
+                <button type="button" class="seg-btn" data-theme-val="dark">Midnight Aero</button>
+              </div>
+              <div class="s-row">
+                <span class="s-label">Window Color</span>
+                <div class="swatches" id="swatches"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title">Storage &amp; Privacy</h2>
+              <div class="s-row">
+                <div>
+                  <div class="s-label">Save History</div>
+                  <div class="s-desc">Keep encoded &amp; decoded items locally on this device.</div>
+                </div>
+                <button type="button" id="sw-history" class="switch" role="switch" aria-checked="true" aria-label="Save history"></button>
+              </div>
+              <div class="s-row">
+                <button type="button" id="btn-wipe" class="btn btn-danger" style="width:100%;">Clear All Local Data</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="about-row">
+                <img src="./icons/emoji-cipher-icon.jpg" alt="Emoji Cipher">
+                <div>
+                  <div style="font-weight:700;">Emoji Cipher v3.0.0</div>
+                  <div class="meta-txt">100% Offline · Capacitor 7</div>
+                </div>
+              </div>
+              <p class="meta-txt" style="margin:0;line-height:1.5;">
+                Hides UTF-8 bytes inside Unicode Variation Selectors (U+FE00–FE0F, U+E0100–E01EF).
+                This is steganography — not cryptographic encryption. Some messaging apps may strip hidden selectors.
+              </p>
+            </div>
+          </section>
         </div>
       </section>
     </main>
 
-    <!-- Windows 7 Aero Glass Bottom Taskbar with App Icon Orb & Liquid Glass Slider -->
-    <nav class="aero-taskbar" aria-label="Primary Taskbar Navigation">
-      <button type="button" id="btn-start-orb" class="start-orb" aria-expanded="false" aria-controls="aero-start-menu" data-i18n-title="startTooltip">
-        <img src="./icons/emoji-cipher-icon.jpg" alt="Emoji Cipher" class="start-orb-img">
+    <!-- Windows 7 Aero Taskbar -->
+    <nav class="taskbar" aria-label="Navigation">
+      <button type="button" id="btn-orb" class="orb" aria-expanded="false" aria-label="Quick menu">
+        <img src="./icons/emoji-cipher-icon.jpg" alt="Menu">
       </button>
 
-      <div id="taskbar-buttons" class="taskbar-buttons" role="tablist">
-        <div id="taskbar-slider-pill" class="taskbar-slider-pill no-transition" aria-hidden="true"></div>
-
-        <button type="button" class="task-btn active" role="tab" aria-selected="true" data-tab="encode">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="10" rx="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-          <span data-i18n="navEncode">إخفاء</span>
+      <div id="tabs" class="tabs" role="tablist">
+        <div id="pill-ind" class="pill-ind instant" aria-hidden="true"></div>
+        <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="encode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Encode</span>
         </button>
-
-        <button type="button" class="task-btn" role="tab" aria-selected="false" data-tab="decode">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="10" rx="2"/>
-            <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
-          </svg>
-          <span data-i18n="navDecode">فك</span>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="decode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+          <span>Decode</span>
         </button>
-
-        <button type="button" class="task-btn" role="tab" aria-selected="false" data-tab="history">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-            <path d="M3 3v5h5M12 7v5l3 2"/>
-          </svg>
-          <span data-i18n="navHistory">السجل</span>
-          <span id="nav-history-badge" class="task-badge hidden">0</span>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+          <span>History</span>
+          <span id="h-badge" class="badge hidden">0</span>
         </button>
-
-        <button type="button" class="task-btn" role="tab" aria-selected="false" data-tab="settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-          <span data-i18n="navSettings">الإعدادات</span>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
         </button>
       </div>
     </nav>
   </div>
 
-  <!-- Emoji Library Bottom Sheet (Pull down to close) -->
-  <div id="emoji-sheet-backdrop" class="sheet-backdrop"></div>
-  <section id="emoji-sheet" class="emoji-sheet" role="dialog" aria-modal="true" aria-labelledby="emoji-sheet-title">
-    <div id="emoji-sheet-drag-zone" class="sheet-drag-zone">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-header-row">
-        <span id="emoji-sheet-title" class="titlebar-name" data-i18n="encodeSheetTitle">مكتبة الإيموجي</span>
-        <div class="caption-strip">
-          <button type="button" id="btn-sheet-close" class="caption-btn" aria-label="Close">✕</button>
-        </div>
+  <!-- Quick Tools Start Menu -->
+  <div id="scrim" class="scrim"></div>
+  <aside id="qmenu" class="qmenu" aria-label="Quick Menu">
+    <div class="qmenu-in">
+      <div class="qmenu-hd">
+        <img src="./icons/emoji-cipher-icon.jpg" alt="">
+        <div><b>Emoji Cipher</b><span>Offline Aero Utility</span></div>
       </div>
-    </div>
-    <div class="sheet-body">
-      <div class="picker-controls">
-        <div id="dropdown-emoji-category" class="aero-dropdown"></div>
-        <input type="search" id="emoji-search" class="aero-input" data-i18n-placeholder="encodeSearchPlaceholder" placeholder="ابحث عن إيموجي...">
-      </div>
-      <div id="emoji-grid" class="emoji-grid" role="listbox" aria-label="Emoji library"></div>
-    </div>
-  </section>
-
-  <!-- Quick Tools Start Menu Popover -->
-  <div id="start-menu-backdrop" class="start-menu-backdrop"></div>
-  <aside id="aero-start-menu" class="aero-start-menu" aria-label="Quick Tools Menu">
-    <div class="start-menu-inner">
-      <div class="start-col-left">
-        <div class="start-heading" data-i18n="startQuickTitle">الأدوات السريعة</div>
-        <button type="button" class="start-item" data-start-nav="encode">🔐 <span data-i18n="navEncode">إخفاء</span></button>
-        <button type="button" class="start-item" data-start-nav="decode">🔍 <span data-i18n="navDecode">فك</span></button>
-        <button type="button" class="start-item" data-start-nav="history">🕒 <span data-i18n="navHistory">السجل</span></button>
-        <button type="button" class="start-item" data-start-nav="settings">⚙️ <span data-i18n="navSettings">الإعدادات</span></button>
-      </div>
-      <div class="start-col-right">
-        <div class="start-heading" data-i18n="startSystemTitle">الحالة والخصوصية</div>
-        <button type="button" class="start-item" id="start-action-theme">🌓 <span data-i18n="startToggleTheme">تبديل الوضع</span></button>
-        <button type="button" class="start-item" id="start-action-lang">🌐 <span data-i18n="startToggleLang">English (LTR)</span></button>
-        <button type="button" class="start-item" id="start-action-about">ℹ️ <span data-i18n="startAbout">عن التطبيق</span></button>
-        <button type="button" class="start-item" id="start-action-wipe">🗑️ <span data-i18n="startClearAll">مسح البيانات</span></button>
-        <div class="start-footer-status" data-i18n="startOfflineLine">لا اتصال بالخوادم • معالجة محلية</div>
+      <div class="qmenu-list">
+        <button type="button" class="qmenu-item" data-go="encode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Encode Message</button>
+        <button type="button" class="qmenu-item" data-go="decode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>Decode Emoji</button>
+        <button type="button" class="qmenu-item" data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>
+        <div class="qmenu-sep"></div>
+        <button type="button" class="qmenu-item" id="qm-theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>Switch Theme</button>
+        <button type="button" class="qmenu-item" id="qm-about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>Security Notice</button>
       </div>
     </div>
   </aside>
 
-  <!-- Aero Dialog Modal -->
-  <div id="aero-modal-backdrop" class="aero-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="aero-modal-title">
-    <div class="aero-dialog">
-      <div class="titlebar">
-        <div class="titlebar-brand">
-          <img class="titlebar-logo" src="./icons/emoji-cipher-icon.jpg" alt="">
-          <span class="titlebar-name" id="aero-modal-title"></span>
-        </div>
-        <div class="caption-strip">
-          <button type="button" id="btn-modal-x" class="caption-btn" aria-label="Close">✕</button>
-        </div>
+  <!-- Emoji Library Sheet -->
+  <div id="sheet-scrim" class="scrim" style="z-index:110;"></div>
+  <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Emoji Library">
+    <div id="sheet-top" class="sheet-top">
+      <div class="sheet-bar" aria-hidden="true"></div>
+      <div class="sheet-hd">
+        <span class="brand-name">Emoji Library</span>
+        <div class="win-ctrls"><button type="button" id="btn-sheet-x" class="win-ctrl" aria-label="Close">✕</button></div>
       </div>
-      <div class="dialog-body">
-        <div id="aero-modal-content"></div>
-        <div class="btn-row" id="aero-modal-actions"></div>
+    </div>
+    <div class="sheet-body">
+      <input type="text" id="custom-emoji" class="field" maxlength="24" placeholder="Or paste a custom emoji...">
+      <div class="sheet-controls">
+        <div id="dd-cat" class="dd"></div>
+        <input type="search" id="e-search" class="field" placeholder="Search emojis...">
+      </div>
+      <div id="e-grid" class="e-grid" role="listbox"></div>
+    </div>
+  </section>
+
+  <!-- Aero Modal -->
+  <div id="modal-wrap" class="modal-wrap" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="titlebar">
+        <div class="brand">
+          <img class="brand-icon" src="./icons/emoji-cipher-icon.jpg" alt="">
+          <span class="brand-name" id="modal-title">Emoji Cipher</span>
+        </div>
+        <div class="win-ctrls"><button type="button" id="modal-x" class="win-ctrl" aria-label="Close">✕</button></div>
+      </div>
+      <div class="modal-body">
+        <div id="modal-msg"></div>
+        <div class="btn-row" id="modal-btns"></div>
       </div>
     </div>
   </div>
 
-  <div id="aero-toast" class="aero-toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/i18n.js"></script>
   <script src="./js/emojis.js"></script>
   <script src="./js/codec.js"></script>
   <script src="./js/bridge.js"></script>

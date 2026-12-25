@@ -1,20 +1,13 @@
 {
-  "name": "Emoji Cipher — Aero Glass",
+  "name": "Emoji Cipher",
   "short_name": "Emoji Cipher",
-  "description": "Hide and reveal Unicode text inside emojis using Variation Selectors completely offline.",
+  "description": "Hide and reveal Unicode messages inside emojis offline.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0e4d92",
-  "theme_color": "#115ca8",
-  "lang": "ar",
-  "dir": "rtl",
-  "icons": [
-    {
-      "src": "./icons/emoji-cipher-icon.jpg",
-      "sizes": "1024x1024",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
-    }
-  ]
+  "background_color": "#0a4e96",
+  "theme_color": "#0c4789",
+  "lang": "en",
+  "dir": "ltr",
+  "icons": [{ "src": "./icons/emoji-cipher-icon.jpg", "sizes": "1024x1024", "type": "image/jpeg", "purpose": "any maskable" }]
 }
