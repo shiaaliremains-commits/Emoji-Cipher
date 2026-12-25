@@ -65,41 +65,45 @@ jobs:
               RAD="$((INNER_SZ / 4))"
               mkdir -p "${RES_DIR}/mipmap-${DENSITY}"
 
-              "$IM_CMD" "$SRC_ICON" -auto-orient -resize "${ICON_SZ}x${ICON_SZ}^" -gravity center -extent "${ICON_SZ}x${ICON_SZ}" "${RES_DIR}/mipmap-${DENSITY}/ic_launcher.png"
+              "$IM_CMD" "$SRC_ICON" -auto-orient -strip -resize "${ICON_SZ}x${ICON_SZ}^" -gravity center -extent "${ICON_SZ}x${ICON_SZ}" "PNG32:${RES_DIR}/mipmap-${DENSITY}/ic_launcher.png"
 
-              "$IM_CMD" "$SRC_ICON" -auto-orient -resize "${ICON_SZ}x${ICON_SZ}^" -gravity center -extent "${ICON_SZ}x${ICON_SZ}" \
+              "$IM_CMD" "$SRC_ICON" -auto-orient -strip -resize "${ICON_SZ}x${ICON_SZ}^" -gravity center -extent "${ICON_SZ}x${ICON_SZ}" \
                 \( +clone -fill black -colorize 100 -fill white -draw "circle ${HALF},${HALF} ${HALF},0" \) \
-                -alpha off -compose CopyOpacity -composite "${RES_DIR}/mipmap-${DENSITY}/ic_launcher_round.png"
+                -alpha off -compose CopyOpacity -composite "PNG32:${RES_DIR}/mipmap-${DENSITY}/ic_launcher_round.png"
 
-              "$IM_CMD" "$SRC_ICON" -auto-orient -resize "${FG_SZ}x${FG_SZ}^" -gravity center -extent "${FG_SZ}x${FG_SZ}" \
-                -blur 0x16 "${RES_DIR}/mipmap-${DENSITY}/ic_launcher_background.png"
+              "$IM_CMD" "$SRC_ICON" -auto-orient -strip -resize "${FG_SZ}x${FG_SZ}^" -gravity center -extent "${FG_SZ}x${FG_SZ}" \
+                -blur 0x16 "PNG32:${RES_DIR}/mipmap-${DENSITY}/ic_launcher_background.png"
 
-              "$IM_CMD" "$SRC_ICON" -auto-orient -resize "${INNER_SZ}x${INNER_SZ}^" -gravity center -extent "${INNER_SZ}x${INNER_SZ}" \
+              "$IM_CMD" "$SRC_ICON" -auto-orient -strip -resize "${INNER_SZ}x${INNER_SZ}^" -gravity center -extent "${INNER_SZ}x${INNER_SZ}" \
                 \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 ${MAX_I},${MAX_I} ${RAD},${RAD}" -blur 0x2 \) \
                 -alpha off -compose CopyOpacity -composite \
                 -background none -gravity center -extent "${FG_SZ}x${FG_SZ}" \
-                "${RES_DIR}/mipmap-${DENSITY}/ic_launcher_foreground.png"
+                "PNG32:${RES_DIR}/mipmap-${DENSITY}/ic_launcher_foreground.png"
             done
 
             mkdir -p "${RES_DIR}/drawable"
             "$IM_CMD" -size 1080x1920 radial-gradient:#187bd6-#05306b \
-              \( "$SRC_ICON" -auto-orient -resize 380x380^ -gravity center -extent 380x380 \
+              \( "$SRC_ICON" -auto-orient -strip -resize 380x380^ -gravity center -extent 380x380 \
                 \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 379,379 92,92" \) \
                 -alpha off -compose CopyOpacity -composite \) \
-              -gravity center -composite "${RES_DIR}/drawable/splash.png"
+              -gravity center -composite "PNG32:${RES_DIR}/drawable/splash.png"
 
             for SPL in "${RES_DIR}"/drawable-*/splash.png; do
               if [ -f "$SPL" ]; then
-                W_H="$("$IM_CMD" identify -format "%wx%h" "$SPL")"
+                if [ "$(basename "$IM_CMD")" = "magick" ]; then
+                  W_H="$(magick identify -format "%wx%h" "$SPL")"
+                else
+                  W_H="$(identify -format "%wx%h" "$SPL")"
+                fi
                 MIN_D="$(echo "$W_H" | awk -Fx '{print ($1<$2?$1:$2)}')"
                 ICON_D="$((MIN_D * 38 / 100))"
                 R_D="$((ICON_D / 4))"
                 MAX_D="$((ICON_D - 1))"
                 "$IM_CMD" -size "$W_H" radial-gradient:#187bd6-#05306b \
-                  \( "$SRC_ICON" -auto-orient -resize "${ICON_D}x${ICON_D}^" -gravity center -extent "${ICON_D}x${ICON_D}" \
+                  \( "$SRC_ICON" -auto-orient -strip -resize "${ICON_D}x${ICON_D}^" -gravity center -extent "${ICON_D}x${ICON_D}" \
                     \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 ${MAX_D},${MAX_D} ${R_D},${R_D}" \) \
                     -alpha off -compose CopyOpacity -composite \) \
-                  -gravity center -composite "$SPL"
+                  -gravity center -composite "PNG32:${SPL}"
               fi
             done
           fi
