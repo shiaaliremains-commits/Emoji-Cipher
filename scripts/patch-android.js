@@ -63,8 +63,7 @@ function patchColorsXml() {
   const defaults = [
     ['colorPrimary', '#0e4d92'],
     ['colorPrimaryDark', '#082f5e'],
-    ['colorAccent', '#38a8f0'],
-    ['ic_launcher_background', '#0e4d92']
+    ['colorAccent', '#38a8f0']
   ];
 
   if (!fs.existsSync(colorsPath)) {
@@ -80,6 +79,9 @@ function patchColorsXml() {
   }
 
   let xml = fs.readFileSync(colorsPath, 'utf8');
+  // Remove ic_launcher_background from colors.xml to avoid duplicate with ic_launcher_background.xml
+  xml = xml.replace(/[ \t]*<color name="ic_launcher_background">[\s\S]*?<\/color>[ \t]*\r?\n?/g, '');
+
   for (const [name, hex] of defaults) {
     const pattern = new RegExp(`<color name="${name}">[\\s\\S]*?<\\/color>`);
     if (pattern.test(xml)) {
@@ -91,12 +93,8 @@ function patchColorsXml() {
   fs.writeFileSync(colorsPath, xml, 'utf8');
 }
 
-function patchAdaptiveIcons() {
-  if (!fs.existsSync(customIconPath)) return;
-
+function patchLauncherBackgroundXml() {
   ensureDir(valuesDir);
-  ensureDir(anyDpiDir);
-
   const bgXmlPath = path.join(valuesDir, 'ic_launcher_background.xml');
   const bgXml = [
     '<?xml version="1.0" encoding="utf-8"?>',
@@ -106,7 +104,12 @@ function patchAdaptiveIcons() {
     ''
   ].join('\n');
   fs.writeFileSync(bgXmlPath, bgXml, 'utf8');
+}
 
+function patchAdaptiveIcons() {
+  if (!fs.existsSync(customIconPath)) return;
+
+  ensureDir(anyDpiDir);
   const adaptiveXml = [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">',
@@ -123,8 +126,9 @@ function patchAdaptiveIcons() {
 if (fs.existsSync(path.join(rootDir, 'android'))) {
   patchStringsXml();
   patchColorsXml();
+  patchLauncherBackgroundXml();
   patchAdaptiveIcons();
-  console.log('Android XML resources patched for Emoji Cipher.');
+  console.log('Android XML resources patched cleanly for Emoji Cipher.');
 } else {
   console.log('Android directory not found; skipping patch.');
 }
